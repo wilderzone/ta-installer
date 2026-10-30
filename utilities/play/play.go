@@ -56,7 +56,7 @@ func run() int {
 		if !offerUpdate(log) {
 			return 1
 		}
-		err = launchGame(game, args.loginServer, log)
+		err = playGame(game, args.loginServer, log)
 	}
 	if err != nil {
 		return fail(log, err)
@@ -102,6 +102,14 @@ func parseArguments(command []string) (arguments, []string, error) {
 			return args, ignored, err
 		}
 	}
+}
+
+// playGame starts the game, with TAMods if it's installed, and waits for it to exit.
+func playGame(game string, loginServer string, log io.Writer) error {
+	applyMods(game, log)
+	err := launchGame(game, loginServer, log)
+	removeMods(game, log)
+	return err
 }
 
 // openLog opens the launcher's log, and returns a handle to the file along with the function that closes it.

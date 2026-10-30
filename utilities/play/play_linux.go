@@ -149,7 +149,7 @@ func launchGame(game string, loginServer string, log io.Writer) error {
 		return err
 	}
 
-	working := filepath.Join(game, "Binaries", "Win32")
+	working := binariesDirectory(game)
 	err = os.MkdirAll(filepath.Join(game, LOGS_DIRECTORY), os.FileMode(0755))
 	if err != nil {
 		return fmt.Errorf("create the logs directory: %w", err)
