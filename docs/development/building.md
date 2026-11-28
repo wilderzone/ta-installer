@@ -15,7 +15,7 @@ The CLI is built in two parts:
 - The core module under [`/tai`](https://github.com/wilderzone/ta-installer/tree/main/tai).
 - The installation utilities under [`/utilities`](https://github.com/wilderzone/ta-installer/tree/main/utilities).
 
-The both parts should be built on Linux, using the following script:
+The both parts should be built on Linux, using the following [script](https://github.com/wilderzone/ta-installer/blob/main/utilities/build.sh):
 ```sh
 cd ./utilities && bash ./build.sh
 ```
