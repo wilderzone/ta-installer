@@ -85,9 +85,9 @@ type arguments struct {
 
 // Write a usage summary to the given writer.
 func usage(w io.Writer) {
-	fmt.Fprint(w, "Usage: tai <subcommand> [flags]\n\n")
-	fmt.Fprintf(w, "Subcommands:\n  %s\n\n", strings.Join(methods[:], ", "))
-	fmt.Fprint(w, "Flags:\n")
+	fmt.Fprint(w, "\nUsage: tai <subcommand> [options] [flags]\n\n")
+	fmt.Fprintf(w, "Subcommands:\n  %s\n", strings.Join(methods[:], ", "))
+	fmt.Fprint(w, "\nOptions:\n")
 	fmt.Fprint(w, "  --path=<path>            The installation directory.\n")
 	fmt.Fprint(w, "  --repo=<url>             The repository URL to download from.\n")
 	fmt.Fprint(w, "  --shortcuts=true|false   Create desktop shortcuts for the game (when installing). Applications Menu and Start Menu shortcuts are always created.\n")
@@ -95,8 +95,9 @@ func usage(w io.Writer) {
 	fmt.Fprint(w, "  --exclude=<a,b,...>      Install/list everything except these assets (by type or name).\n")
 	fmt.Fprint(w, "  --remove=<a,b,...>       Uninstall only these assets (by type or name).\n")
 	fmt.Fprint(w, "  --keep=<a,b,...>         Uninstall everything except these assets (by type or name).\n")
-	fmt.Fprint(w, "  --remove-settings        Also remove the game's settings and logs from Documents\\My Games (Windows only). Can't be combined with --remove or --keep.\n")
+	fmt.Fprint(w, "  --remove-settings        Also remove the game's settings and logs from \"Documents\\My Games\" (Windows only). Can't be combined with --remove or --keep.\n")
 	fmt.Fprint(w, "  --stop-if-short          Stop before downloading if there may not be enough free space, even with -y.\n")
+	fmt.Fprint(w, "\nFlags:\n")
 	fmt.Fprint(w, "  -c                       Colour the output, even when it's piped, redirected, or NO_COLOR is set.\n")
 	fmt.Fprint(w, "  -m                       Output machine-readable JSON.\n")
 	fmt.Fprint(w, "  -p                       Output download progress updates in JSON.\n")
