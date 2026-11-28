@@ -79,6 +79,8 @@ type arguments struct {
 	// Stop where the drive may not have room for the downloads, rather than asking whether
 	// to go ahead. See stoppedShort.
 	stopIfShort    bool
+	// Colour the output, even when the output device isn't a terminal.
+	colour         bool
 }
 
 // Write a usage summary to the given writer.
@@ -95,6 +97,7 @@ func usage(w io.Writer) {
 	fmt.Fprint(w, "  --keep=<a,b,...>         Uninstall everything except these assets (by type or name).\n")
 	fmt.Fprint(w, "  --remove-settings        Also remove the game's settings and logs from Documents\\My Games (Windows only). Can't be combined with --remove or --keep.\n")
 	fmt.Fprint(w, "  --stop-if-short          Stop before downloading if there may not be enough free space, even with -y.\n")
+	fmt.Fprint(w, "  -c                       Colour the output, even when it's piped or redirected.\n")
 	fmt.Fprint(w, "  -m                       Output machine-readable JSON.\n")
 	fmt.Fprint(w, "  -p                       Output download progress updates in JSON.\n")
 	fmt.Fprint(w, "  -s                       Suppress all output.\n")
@@ -134,6 +137,7 @@ func getArguments() (arguments, error) {
 	fs.StringVar(&args.repo, "repo", "", "")
 	fs.StringVar(&args.name, "name", "", "")
 	fs.BoolVar(&args.shortcuts, "shortcuts", true, "")
+	fs.BoolVar(&args.colour, "c", false, "")
 	fs.BoolVar(&args.machine, "m", false, "")
 	fs.BoolVar(&args.progress, "p", false, "")
 	fs.BoolVar(&args.silent, "s", false, "")

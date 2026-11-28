@@ -21,7 +21,17 @@ func main() {
 		os.Exit(1)
 	}
 
-	logger := Logger{machine: arguments.machine, progress: arguments.progress, silent: arguments.silent, verbose: arguments.verbose}
+	// Each stream's support for escape codes is checked once, up front, as on Windows checking
+	// also switches it on.
+	logger := Logger{
+		machine:      arguments.machine,
+		progress:     arguments.progress,
+		silent:       arguments.silent,
+		verbose:      arguments.verbose,
+		escapes:      supportsEscapes(os.Stdout),
+		errorEscapes: supportsEscapes(os.Stderr),
+		forceColour:  arguments.colour,
+	}
 
 	// Commands that can run for a long time take a context, so they can be stopped part-way through.
 	ctx, cancel := cancellation()

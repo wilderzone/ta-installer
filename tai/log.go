@@ -65,16 +65,27 @@ type LogLine struct {
 }
 
 type Logger struct {
-	machine  bool
+	machine      bool
 	// progress emits the download-progress lines that logProgress describes. They are
 	// opt-in because only an interface reading the output has any use for them.
-	progress bool
-	silent   bool
-	verbose  bool
+	progress     bool
+	silent       bool
+	verbose      bool
+	// escapes records whether stdout acts on escape codes, so colour and the spinner
+	// are only written where they'll show as intended. This is checked separately from stderr,
+	// as either stream can be redirected without the other.
+	escapes      bool
+	// errorEscapes records whether stderr acts on escape codes, so colour and the spinner
+	// are only written where they'll show as intended. This is checked separately from stdout,
+	// as either stream can be redirected without the other.
+	errorEscapes bool
+	// forceColour colours the output regardless, for an interface that reads it and styles the
+	// colour codes itself. The spinner still needs a real terminal to redraw in.
+	forceColour  bool
 	// mu serialises writes to stdout, so spinner frames are never interleaved
 	// with log lines. It also guards the spinner's own fields.
-	mu       sync.Mutex
-	spinner  *Spinner
+	mu           sync.Mutex
+	spinner      *Spinner
 }
 
 // Spinner animates a single line at the bottom of the output, so the user can
@@ -200,23 +211,13 @@ var SPINNER_FRAMES = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "
 
 const SPINNER_INTERVAL = 100 * time.Millisecond
 
-// isTerminal reports whether stdout is an interactive terminal. The spinner
-// redraws itself in place, which is only meaningful there; when stdout is piped
-// or redirected the escape codes would just be noise in the captured output.
-func isTerminal() bool {
-	info, err := os.Stdout.Stat()
-	if err != nil {
-		return false
-	}
-	return info.Mode() & os.ModeCharDevice != 0
-}
-
 // spin starts a spinner on the line below the output and returns it, so the
 // caller can update its message and stop it. It returns nil - an inert spinner -
-// when the output isn't an interactive terminal, or in machine and silent modes,
-// where redrawing would only corrupt the output.
+// when stdout can't redraw a line in place (it isn't a terminal, or it's one that
+// would print the escape codes as text), or in machine and silent modes, where
+// redrawing would only corrupt the output.
 func (l *Logger) spin(message string) *Spinner {
-	if l.machine || l.silent || !isTerminal() {
+	if l.machine || l.silent || !l.escapes {
 		return nil
 	}
 	l.stopSpinner() // Only one spinner can own the line at a time.
@@ -301,7 +302,14 @@ func (l *Logger) stopSpinner() {
 }
 
 func (l *Logger) colour(message string, colour string) string {
-	if l.machine {
+	if l.machine || !(l.escapes || l.forceColour) {
+		return message
+	}
+	return colour + message + RESET
+}
+
+func (l *Logger) errorColour(message string, colour string) string {
+	if l.machine || !(l.errorEscapes || l.forceColour) {
 		return message
 	}
 	return colour + message + RESET
@@ -331,7 +339,7 @@ func (l *Logger) detail(context string, err error) {
 		return
 	}
 	l.stopSpinner() // Keep the diagnostic line from fighting the spinner.
-	l.error(l.colour(context + ": " + err.Error(), GREY))
+	l.error(l.errorColour(context + ": " + err.Error(), GREY))
 }
 
 // fail renders a top-level error for the user. It is the single place where
@@ -350,15 +358,15 @@ func (l *Logger) fail(err error) {
 
 	var userError *UserError
 	if errors.As(err, &userError) {
-		l.error(l.colour(userError.Message, RED))
+		l.error(l.errorColour(userError.Message, RED))
 	} else {
-		l.error(l.colour("Something went wrong: ", RED) + err.Error())
+		l.error(l.errorColour("Something went wrong: ", RED) + err.Error())
 	}
 
 	// In verbose mode, reveal the technical cause that the friendly message hides.
 	if l.verbose {
 		if cause := errors.Unwrap(err); cause != nil {
-			l.error(l.colour("cause: " + cause.Error(), GREY))
+			l.error(l.errorColour("cause: " + cause.Error(), GREY))
 		}
 	}
 }

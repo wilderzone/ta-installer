@@ -288,7 +288,7 @@ export class TAI {
 	 * rather than going ahead. {@link TAI.shortOfSpace} then holds the CLI's warning.
 	 */
 	public static async run(action: Action, path: string, repo: string, filter: string, shortcuts = true, stopIfShort = false): Promise<void> {
-		const args = [action, '-y', '-p', `--path=${path}`, `--repo=${repo}`];
+		const args = [action, '-y', '-p', '-c', `--path=${path}`, `--repo=${repo}`];
 		if (!shortcuts) {
 			args.push('--shortcuts=false');
 		}

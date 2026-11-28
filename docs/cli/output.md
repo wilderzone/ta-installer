@@ -14,7 +14,7 @@ Reading local manifest from: G:\tribes\manifest.json
 [3/34] Engine: Verified
 ⠋ Verifying...
 ```
-While a slow step is running, an animated spinner is shown on the last line, so it's clear that TAI is still working. It is only drawn when the output is an interactive terminal; when the output is piped or redirected, or when `-m` or `-s` is passed, the spinner is omitted.
+While a slow step is running, an animated spinner is shown on the last line, so it's clear that TAI is still working. The spinner and text colours are only drawn when the output is an interactive terminal. When the output is piped or redirected, it's written as plain text (unless the [`-c` flag](/cli/options#flags) is passed), and when `-m` or `-s` is passed, the spinner is omitted.
 
 Passing the `-m` [flag](/cli/options#flags) will instruct TAI to output machine-readable JSON instead of human-readable messages. For example:
 ```sh{1}

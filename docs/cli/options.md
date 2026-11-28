@@ -25,6 +25,7 @@ Flags can be used for course control of TAI CLI. Flags start with `-` (single hy
 
 | Flag               | Description                                                                                                          |
 | :----------------- | :------------------------------------------------------------------------------------------------------------------- |
+| `-c`               | Colour the plain-text output even when it's piped or redirected. The spinner is still only drawn in an interactive terminal, and `-m` output is never coloured. |
 | `-m`               | Output machine-readable JSON instead of plain-text messages.                                                         |
 | `-p`               | Report the progress of a download as JSON lines on `stdout`. See [Download Progress](/cli/output#download-progress). |
 | `-s`               | Run silently.                                                                                                        |
