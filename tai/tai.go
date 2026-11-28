@@ -31,6 +31,7 @@ func main() {
 		escapes:      supportsEscapes(os.Stdout),
 		errorEscapes: supportsEscapes(os.Stderr),
 		forceColour:  arguments.colour,
+		noColour:     os.Getenv("NO_COLOR") != "",
 	}
 
 	// Commands that can run for a long time take a context, so they can be stopped part-way through.

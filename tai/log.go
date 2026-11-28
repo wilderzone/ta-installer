@@ -82,6 +82,9 @@ type Logger struct {
 	// forceColour colours the output regardless, for an interface that reads it and styles the
 	// colour codes itself. The spinner still needs a real terminal to redraw in.
 	forceColour  bool
+	// noColour records that the NO_COLOR environment variable (https://no-color.org) is set.
+	// forceColour overrides it, and the spinner runs regardless.
+	noColour     bool
 	// mu serialises writes to stdout, so spinner frames are never interleaved
 	// with log lines. It also guards the spinner's own fields.
 	mu           sync.Mutex
@@ -301,15 +304,23 @@ func (l *Logger) stopSpinner() {
 	spinner.stop()
 }
 
+// useColour reports whether to colour a stream, given whether it acts on escape codes.
+func (l *Logger) useColour(escapes bool) bool {
+	if l.machine {
+		return false
+	}
+	return l.forceColour || (escapes && !l.noColour)
+}
+
 func (l *Logger) colour(message string, colour string) string {
-	if l.machine || !(l.escapes || l.forceColour) {
+	if !l.useColour(l.escapes) {
 		return message
 	}
 	return colour + message + RESET
 }
 
 func (l *Logger) errorColour(message string, colour string) string {
-	if l.machine || !(l.errorEscapes || l.forceColour) {
+	if !l.useColour(l.errorEscapes) {
 		return message
 	}
 	return colour + message + RESET
