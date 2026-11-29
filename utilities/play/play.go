@@ -105,9 +105,18 @@ func parseArguments(command []string) (arguments, []string, error) {
 }
 
 // playGame starts the game, with TAMods if it's installed, and waits for it to exit.
+//
+// The compatibility layer is set up first if it isn't yet, since TAMods' config directory is
+// inside it on Linux. The installer does this at the end of an install, so the first launch
+// isn't the one that pays for it, but an installation whose utilities arrived late still
+// needs it done here.
 func playGame(game string, loginServer string, log io.Writer) error {
+	err := prepareRuntime(game, log)
+	if err != nil {
+		return err
+	}
 	applyMods(game, log)
-	err := launchGame(game, loginServer, log)
+	err = launchGame(game, loginServer, log)
 	removeMods(game, log)
 	return err
 }

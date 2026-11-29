@@ -34,10 +34,18 @@ var STAND_IN_DLLS = []string{
 
 // installedManifest is the part of the installation's manifest that play reads.
 type installedManifest struct {
-	Assets []struct {
-		Name        string `json:"name"`
-		Destination string `json:"destination"`
-	} `json:"assets"`
+	Assets []manifestAsset `json:"assets"`
+}
+
+type manifestAsset struct {
+	Name        string         `json:"name"`
+	Destination string         `json:"destination"`
+	Files       []manifestFile `json:"files"`
+}
+
+type manifestFile struct {
+	Checksum string `json:"checksum"`
+	File     string `json:"file"`
 }
 
 // binariesDirectory returns the directory the game's executable and its DLLs are in.
@@ -45,7 +53,8 @@ func binariesDirectory(game string) string {
 	return filepath.Join(game, "Binaries", "Win32")
 }
 
-// applyMods has TAMods stand in for the game's DLLs if it's installed, before the game starts.
+// applyMods has TAMods stand in for the game's DLLs if it's installed, before the game starts,
+// and copies its configuration to where TAMods looks for it.
 //
 // Nothing here stops the game from starting: if TAMods can't be applied, the game starts
 // without it, and the reason is logged.
@@ -59,12 +68,14 @@ func applyMods(game string, log io.Writer) {
 		return
 	}
 
-	tamods, err := tamodsPath(game)
+	manifest, err := readInstalledManifest(game)
 	if err != nil {
 		fmt.Fprintf(log, "Couldn't apply TAMods: %s\n", err.Error())
 		return
 	}
+	tamods := tamodsPath(game, manifest)
 	if tamods == "" {
+		fmt.Fprintln(log, "TA Mods isn't installed, so the game starts without it")
 		return
 	}
 
@@ -78,6 +89,13 @@ func applyMods(game string, log io.Writer) {
 		return
 	}
 	fmt.Fprintf(log, "Applied TAMods from %s\n", tamods)
+
+	documents, err := documentsDirectory(game)
+	if err != nil {
+		fmt.Fprintf(log, "Couldn't find TAMods' config directory: %s\n", err.Error())
+		return
+	}
+	copyModConfig(game, manifest, configDirectory(documents), log)
 }
 
 // removeMods puts the game's own DLLs back once the game has exited, so the installation is
@@ -89,25 +107,29 @@ func removeMods(game string, log io.Writer) {
 	}
 }
 
-// tamodsPath returns where the installation's TAMods DLL is, or an empty string if TAMods
-// isn't installed.
-func tamodsPath(game string) (string, error) {
+// readInstalledManifest reads the installation's manifest.
+func readInstalledManifest(game string) (installedManifest, error) {
+	manifest := installedManifest{}
 	contents, err := os.ReadFile(filepath.Join(game, MANIFEST))
 	if err != nil {
-		return "", fmt.Errorf("read the manifest: %w", err)
+		return manifest, fmt.Errorf("read the manifest: %w", err)
 	}
-	manifest := installedManifest{}
 	err = json.Unmarshal(contents, &manifest)
 	if err != nil {
-		return "", fmt.Errorf("read the manifest: %w", err)
+		return manifest, fmt.Errorf("read the manifest: %w", err)
 	}
+	return manifest, nil
+}
 
+// tamodsPath returns where the installation's TAMods DLL is, or an empty string if TAMods
+// isn't installed.
+func tamodsPath(game string, manifest installedManifest) string {
 	for _, asset := range manifest.Assets {
 		if asset.Name == TAMODS_ASSET {
-			return filepath.Join(game, asset.Destination, TAMODS_DLL), nil
+			return filepath.Join(game, asset.Destination, TAMODS_DLL)
 		}
 	}
-	return "", nil
+	return ""
 }
 
 // standIn has the DLL at `tamods` take the place of each of the game's STAND_IN_DLLS. The

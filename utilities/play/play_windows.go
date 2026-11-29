@@ -18,6 +18,12 @@ func prepareRuntime(game string, log io.Writer) error {
 	return nil
 }
 
+// documentsDirectory returns the user's documents directory, asked of Windows the same way
+// TAMods asks for it, so that a directory that's been moved (eg, into OneDrive) is followed.
+func documentsDirectory(game string) (string, error) {
+	return windows.KnownFolderPath(windows.FOLDERID_Documents, 0)
+}
+
 // launchGame starts the game, and waits for it to exit so that TAMods can be removed again.
 // This launcher has no window of its own, so waiting leaves nothing on screen.
 //
