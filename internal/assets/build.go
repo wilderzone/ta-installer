@@ -2,9 +2,14 @@ package assets
 
 import (
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"os"
+	"strings"
 )
+
+// TODO: There should be a cross-module config file for settings like this.
+const MANIFEST_NAME = "manifest.json"
 
 // CreateAsset builds a manifest asset from a given directory, checksumming every file.
 func CreateAsset(path string, name string) (Asset, error) {
@@ -64,14 +69,23 @@ func CreateManifest(path string) (Manifest, error) {
 			return err
 		}
 
-		if !entry.IsDir() {
+		entryName := strings.ToLower(entry.Name())
+		hasJsonExtension := strings.HasSuffix(entryName, ".json")
+		isManifestFile := entryName == MANIFEST_NAME
+		if !entry.IsDir() && hasJsonExtension && !isManifestFile {
 			file, err := f.Open(path)
 			if err != nil {
 				return err
 			}
 			defer file.Close()
 			asset := Asset{}
-			json.NewDecoder(file).Decode(&asset)
+			err = json.NewDecoder(file).Decode(&asset)
+			if err != nil {
+				return err
+			}
+			if len(asset.Files) == 0 {
+				return fmt.Errorf("asset %q does not reference any files", path)
+			}
 			manifest.Assets = append(manifest.Assets, asset)
 		}
 
