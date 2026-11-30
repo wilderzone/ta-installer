@@ -5,8 +5,10 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -14,9 +16,11 @@ import (
 // The address of the Community login server (18.197.240.229).
 const DEFAULT_LOGIN_SERVER = "ta.kfk4ever.com"
 const MANIFEST = "manifest.json"
-const LOG_NAME = "log.txt"
 const LOGS_DIRECTORY = "Logs"
-const LAUNCHER_LOG_NAME = "launcher.txt"
+const LAUNCHER_LOG_NAME = "launch"
+const LAUNCHER_LOG_EXTENSION = "txt"
+const LAUNCHER_LOG_TIMESTAMP_FORMAT = "2006.01.02-15.04.05"
+const MAX_LOG_FILE_COUNT = 3
 const GAME_BINARY_NAME = "TribesAscend.exe"
 
 type arguments struct {
@@ -43,6 +47,18 @@ func run() int {
 
 	log, closeLog := openLog(game)
 	defer closeLog()
+
+	removed, err := removeOldLogs(game)
+	if err != nil {
+		fmt.Fprintf(log, "Failed to remove old log files: %s\n", err)
+	}
+	if len(removed) != 0 {
+		plural := "files"
+		if len(removed) == 1 {
+			plural = "file"
+		}
+		fmt.Fprintf(log, "Removed old log %s:\n\t%s\n", plural, strings.Join(removed[:], "\n\t"))
+	}
 
 	// Log the arguments passed to `play`.
 	fmt.Fprintf(log, "Utility arguments: loginServer=%s, prepare=%t\n", args.loginServer, args.prepare)
@@ -126,7 +142,9 @@ func playGame(game string, loginServer string, log io.Writer) error {
 // The log includes this launcher's own errors, and any errors from the compatibility layer.
 // Log output is discarded if the log file can't be created or opened.
 func openLog(game string) (io.Writer, func()) {
-	path := filepath.Join(game, LOGS_DIRECTORY, LAUNCHER_LOG_NAME)
+	timestamp := time.Now().Format(LAUNCHER_LOG_TIMESTAMP_FORMAT)
+	fileName := fmt.Sprintf("%s-%s.%s", LAUNCHER_LOG_NAME, timestamp, LAUNCHER_LOG_EXTENSION)
+	path := filepath.Join(game, LOGS_DIRECTORY, fileName)
 	if os.MkdirAll(filepath.Dir(path), os.FileMode(0755)) != nil {
 		return io.Discard, func() {}
 	}
@@ -138,6 +156,46 @@ func openLog(game string) (io.Writer, func()) {
 	fmt.Fprintf(file, "%s\n", time.Now().Format(time.RFC1123))
 
 	return file, func() { file.Close() }
+}
+
+// removeOldLogs removes all old log files from this utility, except the MAX_LOG_FILE_COUNT most recent files.
+func removeOldLogs(game string) ([]string, error) {
+	found := []string{}
+	removed := []string{}
+
+	path := filepath.Join(game, LOGS_DIRECTORY)
+	f := os.DirFS(path)
+	err := fs.WalkDir(f, ".", func(_ string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+
+		entryName := strings.ToLower(entry.Name())
+		isLogFile := strings.HasPrefix(entryName, LAUNCHER_LOG_NAME) && strings.HasSuffix(entryName, LAUNCHER_LOG_EXTENSION)
+		if !entry.IsDir() && isLogFile {
+			found = append(found, entryName)
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		return removed, err
+	}
+
+	slices.Reverse(found)
+	for index, name := range found {
+		if index <= MAX_LOG_FILE_COUNT {
+			continue
+		}
+		err := os.Remove(filepath.Join(path, name))
+		if err != nil {
+			return removed, err
+		}
+		removed = append(removed, name)
+	}
+
+	return removed, nil
 }
 
 // gameDirectory returns the installation this executable was installed into, confirmed by
@@ -172,11 +230,6 @@ func gameArguments(loginServer string) []string {
 	return []string{
 		"-hostx=" + loginServer,
 	}
-}
-
-// gameLogPath returns where the game should write its log.
-func gameLogPath(game string) string {
-	return filepath.Join(game, LOGS_DIRECTORY, LOG_NAME)
 }
 
 // fail reports why the game didn't start, to the launcher's log file, and to the console (if there is one).
