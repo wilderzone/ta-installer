@@ -160,10 +160,15 @@ func copyConfigFile(source string, destination string, checksum string, recorded
 			return CONFIG_UP_TO_DATE, nil
 
 		default:
-			// An out-of-date copy is only replaced if it's still as it was copied.
+			// An out-of-date copy is only replaced if it's still as it was copied. One that's
+			// already been brought up to date some other way (eg, by T:A Launcher) is accepted
+			// as the new copy, rather than counted as changed.
 			current, err := checksumFile(destination)
 			if err != nil {
 				return 0, err
+			}
+			if current == checksum {
+				return CONFIG_UP_TO_DATE, nil
 			}
 			if current != recorded {
 				return CONFIG_EDITED, nil

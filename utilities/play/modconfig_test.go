@@ -191,3 +191,20 @@ func TestConfigThatsAlreadyIdenticalIsUpdatedLater(t *testing.T) {
 		t.Errorf("got route %q, want it updated", got)
 	}
 }
+
+func TestConfigBroughtUpToDateElsewhereIsntCountedAsChanged(t *testing.T) {
+	game, manifest := configGame(t, "v1")
+	config := t.TempDir()
+	copyModConfig(game, manifest, config, io.Discard)
+	// Something else (eg, T:A Launcher) updates the route to the installation's next version.
+	writeFile(t, filepath.Join(config, "routes", "arx.route"), "route v2")
+
+	log := strings.Builder{}
+	copyModConfig(game, configManifest(t, game, "v2"), config, &log)
+	if !strings.Contains(log.String(), "0 copied, 1 updated, 1 already up to date, 0 not copied by play, 0 changed since they were copied") {
+		t.Errorf("got log %q, want config.lua updated and the route up to date", log.String())
+	}
+	if got := readConfigRecord(config)["routes/arx.route"]; got != checksum("route v2") {
+		t.Errorf("got the route recorded as %q, want its new version", got)
+	}
+}
