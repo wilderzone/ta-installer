@@ -14,6 +14,9 @@ const PREFIX_DIRECTORY = "Prefix"
 const UMU_DIRECTORY = "umu"
 const UMU_EXECUTABLE = "umu-run"
 
+// The Windows user that Proton runs every game as, whoever is logged in.
+const PROTON_USER = "steamuser"
+
 // The identifier umu uses to look up per-game fixes. Tribes: Ascend's Steam application ID
 // opts the standalone build into the same Proton fixes the Steam release gets. If those
 // fixes ever do something the standalone build dislikes, "umu-default" turns them off.
@@ -25,6 +28,12 @@ func runtimeDirectory(game string) string {
 
 func prefixDirectory(game string) string {
 	return filepath.Join(game, PREFIX_DIRECTORY)
+}
+
+// documentsDirectory returns the documents directory the game sees: the one inside the
+// prefix, of the user Proton runs every game as.
+func documentsDirectory(game string) (string, error) {
+	return filepath.Join(prefixDirectory(game), "pfx", "drive_c", "users", PROTON_USER, "Documents"), nil
 }
 
 func umuExecutable(game string) string {
@@ -139,18 +148,11 @@ func prepareRuntime(game string, log io.Writer) error {
 	return nil
 }
 
-// launchGame starts the game inside the compatibility layer.
-//
-// Unlike the Windows launch this waits for the game to exit, because umu is the parent of
-// the game's process tree and returning would tear it down.
+// launchGame starts the game inside the compatibility layer, which must have been set up
+// already (see prepareRuntime), and waits for it to exit.
 func launchGame(game string, loginServer string, log io.Writer) error {
-	err := prepareRuntime(game, log)
-	if err != nil {
-		return err
-	}
-
-	working := filepath.Join(game, "Binaries", "Win32")
-	err = os.MkdirAll(filepath.Join(game, LOGS_DIRECTORY), os.FileMode(0755))
+	working := binariesDirectory(game)
+	err := os.MkdirAll(filepath.Join(game, LOGS_DIRECTORY), os.FileMode(0755))
 	if err != nil {
 		return fmt.Errorf("create the logs directory: %w", err)
 	}

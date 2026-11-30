@@ -18,13 +18,18 @@ func prepareRuntime(game string, log io.Writer) error {
 	return nil
 }
 
-// launchGame starts the game and returns, rather than waiting for it to exit: nothing here
-// needs to outlive the launch, and a launcher that lingers would keep a console window or a
-// taskbar entry around for the whole session.
+// documentsDirectory returns the user's documents directory, asked of Windows the same way
+// TAMods asks for it, so that a directory that's been moved (eg, into OneDrive) is followed.
+func documentsDirectory(game string) (string, error) {
+	return windows.KnownFolderPath(windows.FOLDERID_Documents, 0)
+}
+
+// launchGame starts the game, and waits for it to exit so that TAMods can be removed again.
+// This launcher has no window of its own, so waiting leaves nothing on screen.
 //
 // The game manages its own log output; it isn't included in the launcher's logs.
 func launchGame(game string, loginServer string, log io.Writer) error {
-	working := filepath.Join(game, "Binaries", "Win32")
+	working := binariesDirectory(game)
 	path := filepath.Join(working, GAME_BINARY_NAME)
 	arguments := append([]string{path}, gameArguments(loginServer)...)
 	appID, pinnable := gameAppID(log)
@@ -35,7 +40,14 @@ func launchGame(game string, loginServer string, log io.Writer) error {
 	if err != nil {
 		return err
 	}
-	return process.Release()
+	state, err := process.Wait()
+	if err != nil {
+		return fmt.Errorf("wait for the game to exit: %w", err)
+	}
+	if !state.Success() {
+		return fmt.Errorf("the game exited with %s", state)
+	}
+	return nil
 }
 
 // startProcess starts a program with an AppUserModelID, which the taskbar uses to group windows.
