@@ -16,7 +16,7 @@ const DEFAULT_LOGIN_SERVER = "ta.kfk4ever.com"
 const MANIFEST = "manifest.json"
 const LOG_NAME = "log.txt"
 const LOGS_DIRECTORY = "Logs"
-const LAUNCHER_LOG_NAME = "launcher.txt"
+const LAUNCHER_LOG_NAME = "launch.txt"
 const GAME_BINARY_NAME = "TribesAscend.exe"
 
 type arguments struct {
