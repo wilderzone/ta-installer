@@ -35,7 +35,7 @@ On Windows, each of the game's shortcuts carries an AppUserModelID (`Wilderzone.
 
 ### TAMods
 
-If the TAMods asset is installed, `play` loads [TAMods](https://www.tamods.org/) into the game on launch (using [the same DLL-swap method as T:A Launcher](https://github.com/Dylan-B-D/ta-launcher/blob/main/src-tauri/src/commands/launch_game.rs)). Before the game starts, each of the game's `FonixTtsDtSimple*.dll` text-to-speech libraries in `Binaries/Win32` is replaced with copies of `Mods/TAMods/TAMods.dll`, and the original DLLs are set aside as `.tai-original` files. Once the game exits, the `FonixTtsDtSimple*.dll` DLLs are returned, so `verify` sees a complete installation. If `play` fails to return the original DLLs (eg, the computer lost power), it does so before the next launch. If TAMods can't be applied, the game starts without it, and the failure is recorded in `Logs/launcher.txt`.
+If the TAMods asset is installed, `play` loads [TAMods](https://www.tamods.org/) into the game on launch (using [the same DLL-swap method as T:A Launcher](https://github.com/Dylan-B-D/ta-launcher/blob/main/src-tauri/src/commands/launch_game.rs)). Before the game starts, each of the game's `FonixTtsDtSimple*.dll` text-to-speech libraries in `Binaries/Win32` is replaced with copies of `Mods/TAMods/TAMods.dll`, and the original DLLs are set aside as `.tai-original` files. Once the game exits, the `FonixTtsDtSimple*.dll` DLLs are returned, so `verify` sees a complete installation. If `play` fails to return the original DLLs (eg, the computer lost power), it does so before the next launch. If TAMods can't be applied, the game starts without it, and the failure is recorded in `Logs/launch.txt`.
 
 
 #### Configuration
@@ -48,7 +48,7 @@ The files in the Documents folder belong to the player: Ubermenu saves its setti
 - A copy that's been deleted stays deleted (eg, deleting `config.lua` to disable Ubermenu).
 - A file that `play` didn't put there is left alone, unless it's exactly the installation's version (eg, one that was set up by T:A Launcher). In this case, the file is treated as one of `play`'s copies from then on.
 
-A summary of this process is included in `Logs/launcher.txt`. Files that a newer version no longer includes aren't removed.
+A summary of this process is included in `Logs/launch.txt`. Files that a newer version no longer includes aren't removed.
 
 
 ## Uninstalling
