@@ -15,7 +15,9 @@ import (
 const DEFAULT_LOGIN_SERVER = "ta.kfk4ever.com"
 const MANIFEST = "manifest.json"
 const LOGS_DIRECTORY = "Logs"
-const LAUNCHER_LOG_NAME = "launch.txt"
+const LAUNCHER_LOG_NAME = "launch"
+const LAUNCHER_LOG_EXTENSION = "txt"
+const LAUNCHER_LOG_TIMESTAMP_FORMAT = "2006.01.02-15.04.05"
 const GAME_BINARY_NAME = "TribesAscend.exe"
 
 type arguments struct {
@@ -108,7 +110,9 @@ func parseArguments(command []string) (arguments, []string, error) {
 // The log includes this launcher's own errors, and any errors from the compatibility layer.
 // Log output is discarded if the log file can't be created or opened.
 func openLog(game string) (io.Writer, func()) {
-	path := filepath.Join(game, LOGS_DIRECTORY, LAUNCHER_LOG_NAME)
+	timestamp := time.Now().Format(LAUNCHER_LOG_TIMESTAMP_FORMAT)
+	fileName := fmt.Sprintf("%s-%s.%s", LAUNCHER_LOG_NAME, timestamp, LAUNCHER_LOG_EXTENSION)
+	path := filepath.Join(game, LOGS_DIRECTORY, fileName)
 	if os.MkdirAll(filepath.Dir(path), os.FileMode(0755)) != nil {
 		return io.Discard, func() {}
 	}

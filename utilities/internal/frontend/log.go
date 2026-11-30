@@ -10,6 +10,8 @@ import (
 )
 
 const LOGS_DIRECTORY = "Logs"
+const LOG_FILE_EXTENSION = ".txt"
+const LOG_TIMESTAMP_FORMAT = "2006.01.02-15.04.05"
 
 // runLog keeps a readable record of a run, for the result dialog's details button. It is replaced on each run.
 type runLog struct {
@@ -23,10 +25,12 @@ type runLog struct {
 // openLog creates the log for a run of the utility. A log that can't be created discards
 // what is written to it instead: nothing about a run depends on its log.
 func openLog(found Installation, utility Utility) *runLog {
-	path := filepath.Join(found.Game, LOGS_DIRECTORY, utility.Command + ".txt")
+	timestamp := time.Now().Format(LOG_TIMESTAMP_FORMAT)
+	fileName := fmt.Sprintf("%s-%s%s", utility.Command, timestamp, LOG_FILE_EXTENSION)
+	path := filepath.Join(found.Game, LOGS_DIRECTORY, fileName)
 	// A log kept open inside the installation would hinder uninstallation.
 	if utility.TemporaryLog {
-		path = filepath.Join(os.TempDir(), "tai-" + utility.Command + ".txt")
+		path = filepath.Join(os.TempDir(), "tai-" + utility.Command + LOG_FILE_EXTENSION)
 	}
 	if os.MkdirAll(filepath.Dir(path), os.FileMode(0755)) != nil {
 		return &runLog{writer: io.Discard}
