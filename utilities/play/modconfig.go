@@ -179,40 +179,6 @@ func copyConfigFile(source string, destination string, checksum string, recorded
 	return outcome, replaceFile(source, destination, checksum)
 }
 
-// replaceFile writes a copy of the file at `source` to `destination`, after checking it against
-// `checksum`. The copy is written beside the destination first, and then moved over it, so
-// that a copy that fails part-way never leaves a broken file in its place.
-func replaceFile(source string, destination string, checksum string) error {
-	err := os.MkdirAll(filepath.Dir(destination), os.FileMode(0755))
-	if err != nil {
-		return err
-	}
-	input, err := os.Open(source)
-	if err != nil {
-		return err
-	}
-	defer input.Close()
-
-	temporary := destination + ".tai-new"
-	output, err := os.Create(temporary)
-	if err != nil {
-		return err
-	}
-	hash := sha256.New()
-	_, err = io.Copy(io.MultiWriter(output, hash), input)
-	if closeErr := output.Close(); err == nil {
-		err = closeErr
-	}
-	if err == nil && hex.EncodeToString(hash.Sum(nil)) != checksum {
-		err = errors.New("the installation's copy is damaged (run verify to repair it)")
-	}
-	if err != nil {
-		_ = os.Remove(temporary)
-		return err
-	}
-	return os.Rename(temporary, destination)
-}
-
 // checksumFile returns the checksum of the file at `path`, as the manifest writes them.
 func checksumFile(path string) (string, error) {
 	file, err := os.Open(path)

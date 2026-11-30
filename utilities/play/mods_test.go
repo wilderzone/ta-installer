@@ -26,7 +26,7 @@ func moddableGame(t *testing.T, withMods bool) string {
 	write(filepath.Join(binariesDirectory(game), "FonixTtsDtSimpleUk.dll"), "original Uk")
 	manifest := `{"assets":[{"name":"Core","destination":"/Binaries/Win32"}]}`
 	if withMods {
-		manifest = `{"assets":[{"name":"Core","destination":"/Binaries/Win32"},{"name":"TA Mods","destination":"/Mods/TAMods"}]}`
+		manifest = `{"assets":[{"name":"Core","destination":"/Binaries/Win32"},{"name":"TA Mods","destination":"/Mods/TAMods","files":[{"checksum":"` + checksum("tamods") + `","file":"TAMods.dll"}]}]}`
 		write(filepath.Join(game, "Mods", "TAMods", TAMODS_DLL), "tamods")
 	}
 	write(filepath.Join(game, MANIFEST), manifest)
@@ -131,5 +131,31 @@ func TestModsAreOnlyAppliedWhenInstalled(t *testing.T) {
 	applyMods(game, io.Discard)
 	if got := readDLL(t, game, "FonixTtsDtSimpleUs.dll"); got != "original Us" {
 		t.Errorf("got %q, want the game's own DLL untouched", got)
+	}
+}
+
+func TestModsArentAppliedFromADamagedInstallation(t *testing.T) {
+	game := moddableGame(t, true)
+	if err := os.WriteFile(filepath.Join(game, "Mods", "TAMods", TAMODS_DLL), []byte("damaged"), os.FileMode(0644)); err != nil {
+		t.Fatalf("damage TAMods: %v", err)
+	}
+
+	log := strings.Builder{}
+	applyMods(game, &log)
+	for _, name := range []string{"FonixTtsDtSimpleUs.dll", "FonixTtsDtSimpleUk.dll"} {
+		if got := readDLL(t, game, name); !strings.HasPrefix(got, "original") {
+			t.Errorf("got %q in %s, want the game's own DLL untouched", got, name)
+		}
+	}
+	// Neither the game's own DLLs nor a partial copy of TAMods are left beside them.
+	leftovers, err := filepath.Glob(filepath.Join(binariesDirectory(game), "*.tai-*"))
+	if err != nil {
+		t.Fatalf("list the leftovers: %v", err)
+	}
+	if len(leftovers) != 0 {
+		t.Errorf("got %v left beside the game's DLLs, want none", leftovers)
+	}
+	if !strings.Contains(log.String(), "damaged") {
+		t.Errorf("got log %q, want the damage explained", log.String())
 	}
 }

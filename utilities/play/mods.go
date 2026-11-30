@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -73,13 +75,17 @@ func applyMods(game string, log io.Writer) {
 		fmt.Fprintf(log, "Couldn't apply TAMods: %s\n", err.Error())
 		return
 	}
-	tamods := tamodsPath(game, manifest)
+	tamods, checksum, err := tamodsDLL(game, manifest)
+	if err != nil {
+		fmt.Fprintf(log, "Couldn't apply TAMods: %s\n", err.Error())
+		return
+	}
 	if tamods == "" {
 		fmt.Fprintln(log, "TA Mods isn't installed, so the game starts without it")
 		return
 	}
 
-	err = standIn(game, tamods)
+	err = standIn(game, tamods, checksum)
 	if err != nil {
 		fmt.Fprintf(log, "Couldn't apply TAMods: %s\n", err.Error())
 		err = restoreOriginals(game)
@@ -121,21 +127,27 @@ func readInstalledManifest(game string) (installedManifest, error) {
 	return manifest, nil
 }
 
-// tamodsPath returns where the installation's TAMods DLL is, or an empty string if TAMods
-// isn't installed.
-func tamodsPath(game string, manifest installedManifest) string {
+// tamodsDLL returns where the installation's TAMods DLL is, along with the checksum the
+// manifest has for it. The path is empty if TAMods isn't installed.
+func tamodsDLL(game string, manifest installedManifest) (string, string, error) {
 	for _, asset := range manifest.Assets {
-		if asset.Name == TAMODS_ASSET {
-			return filepath.Join(game, asset.Destination, TAMODS_DLL)
+		if asset.Name != TAMODS_ASSET {
+			continue
 		}
+		for _, file := range asset.Files {
+			if file.File == TAMODS_DLL {
+				return filepath.Join(game, asset.Destination, file.File), file.Checksum, nil
+			}
+		}
+		return "", "", fmt.Errorf("the manifest's %s asset doesn't include %s", TAMODS_ASSET, TAMODS_DLL)
 	}
-	return ""
+	return "", "", nil
 }
 
-// standIn has the DLL at `tamods` take the place of each of the game's STAND_IN_DLLS. The
-// game's own copy is set aside beside it, rather than held in memory, so that it survives
-// play itself not getting to put it back.
-func standIn(game string, tamods string) error {
+// standIn has the DLL at `tamods` take the place of each of the game's STAND_IN_DLLS, checking
+// each copy against `checksum`. The game's own copy is set aside beside it, rather than held in
+// memory, so that it survives play itself not getting to put it back.
+func standIn(game string, tamods string, checksum string) error {
 	_, err := os.Stat(tamods)
 	if err != nil {
 		return err
@@ -155,7 +167,7 @@ func standIn(game string, tamods string) error {
 		if err != nil {
 			return err
 		}
-		err = copyFile(tamods, path)
+		err = replaceFile(tamods, path, checksum)
 		if err != nil {
 			return err
 		}
@@ -186,21 +198,36 @@ func restoreOriginals(game string) error {
 	return errors.Join(failures...)
 }
 
-// copyFile writes a copy of the file at `source` to `destination`, which mustn't exist yet.
-func copyFile(source string, destination string) error {
+// replaceFile writes a copy of the file at `source` to `destination`, after checking it against
+// `checksum`. The copy is written beside the destination first, and then moved over it, so
+// that a copy that fails part-way never leaves a broken file in its place.
+func replaceFile(source string, destination string, checksum string) error {
+	err := os.MkdirAll(filepath.Dir(destination), os.FileMode(0755))
+	if err != nil {
+		return err
+	}
 	input, err := os.Open(source)
 	if err != nil {
 		return err
 	}
 	defer input.Close()
 
-	output, err := os.OpenFile(destination, os.O_WRONLY | os.O_CREATE | os.O_EXCL, os.FileMode(0644))
+	temporary := destination + ".tai-new"
+	output, err := os.Create(temporary)
 	if err != nil {
 		return err
 	}
-	_, err = io.Copy(output, input)
+	hash := sha256.New()
+	_, err = io.Copy(io.MultiWriter(output, hash), input)
 	if closeErr := output.Close(); err == nil {
 		err = closeErr
 	}
-	return err
+	if err == nil && hex.EncodeToString(hash.Sum(nil)) != checksum {
+		err = errors.New("the installation's copy is damaged (run verify to repair it)")
+	}
+	if err != nil {
+		_ = os.Remove(temporary)
+		return err
+	}
+	return os.Rename(temporary, destination)
 }
