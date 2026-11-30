@@ -5,8 +5,10 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -18,6 +20,7 @@ const LOGS_DIRECTORY = "Logs"
 const LAUNCHER_LOG_NAME = "launch"
 const LAUNCHER_LOG_EXTENSION = "txt"
 const LAUNCHER_LOG_TIMESTAMP_FORMAT = "2006.01.02-15.04.05"
+const MAX_LOG_FILE_COUNT = 3
 const GAME_BINARY_NAME = "TribesAscend.exe"
 
 type arguments struct {
@@ -44,6 +47,18 @@ func run() int {
 
 	log, closeLog := openLog(game)
 	defer closeLog()
+
+	removed, err := removeOldLogs(game)
+	if err != nil {
+		fmt.Fprintf(log, "Failed to remove old log files: %s\n", err)
+	}
+	if len(removed) != 0 {
+		plural := "files"
+		if len(removed) == 1 {
+			plural = "file"
+		}
+		fmt.Fprintf(log, "Removed old log %s:\n\t%s\n", plural, strings.Join(removed[:], "\n\t"))
+	}
 
 	// Log the arguments passed to `play`.
 	fmt.Fprintf(log, "Utility arguments: loginServer=%s, prepare=%t\n", args.loginServer, args.prepare)
@@ -124,6 +139,46 @@ func openLog(game string) (io.Writer, func()) {
 	fmt.Fprintf(file, "%s\n", time.Now().Format(time.RFC1123))
 
 	return file, func() { file.Close() }
+}
+
+// removeOldLogs removes all old log files from this utility, except the MAX_LOG_FILE_COUNT most recent files.
+func removeOldLogs(game string) ([]string, error) {
+	found := []string{}
+	removed := []string{}
+
+	path := filepath.Join(game, LOGS_DIRECTORY)
+	f := os.DirFS(path)
+	err := fs.WalkDir(f, ".", func(_ string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+
+		entryName := strings.ToLower(entry.Name())
+		isLogFile := strings.HasPrefix(entryName, LAUNCHER_LOG_NAME) && strings.HasSuffix(entryName, LAUNCHER_LOG_EXTENSION)
+		if !entry.IsDir() && isLogFile {
+			found = append(found, entryName)
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		return removed, err
+	}
+
+	slices.Reverse(found)
+	for index, name := range found {
+		if index <= MAX_LOG_FILE_COUNT {
+			continue
+		}
+		err := os.Remove(filepath.Join(path, name))
+		if err != nil {
+			return removed, err
+		}
+		removed = append(removed, name)
+	}
+
+	return removed, nil
 }
 
 // gameDirectory returns the installation this executable was installed into, confirmed by

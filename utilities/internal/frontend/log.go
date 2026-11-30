@@ -3,8 +3,11 @@ package frontend
 import (
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 )
@@ -12,6 +15,7 @@ import (
 const LOGS_DIRECTORY = "Logs"
 const LOG_FILE_EXTENSION = ".txt"
 const LOG_TIMESTAMP_FORMAT = "2006.01.02-15.04.05"
+const MAX_LOG_FILE_COUNT = 3
 
 // runLog keeps a readable record of a run, for the result dialog's details button. It is replaced on each run.
 type runLog struct {
@@ -61,4 +65,44 @@ func (l *runLog) close() {
 	if l.file != nil {
 		_ = l.file.Close()
 	}
+}
+
+// removeOldLogs removes all old log files from this utility, except the MAX_LOG_FILE_COUNT most recent files.
+func removeOldLogs(installation Installation, utility Utility) ([]string, error) {
+	found := []string{}
+	removed := []string{}
+
+	path := filepath.Join(installation.Game, LOGS_DIRECTORY)
+	f := os.DirFS(path)
+	err := fs.WalkDir(f, ".", func(_ string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+
+		entryName := strings.ToLower(entry.Name())
+		isLogFile := strings.HasPrefix(entryName, utility.Command) && strings.HasSuffix(entryName, LOG_FILE_EXTENSION)
+		if !entry.IsDir() && isLogFile {
+			found = append(found, entryName)
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		return removed, err
+	}
+
+	slices.Reverse(found)
+	for index, name := range found {
+		if index <= MAX_LOG_FILE_COUNT {
+			continue
+		}
+		err := os.Remove(filepath.Join(path, name))
+		if err != nil {
+			return removed, err
+		}
+		removed = append(removed, name)
+	}
+
+	return removed, nil
 }

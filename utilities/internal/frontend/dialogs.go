@@ -142,6 +142,19 @@ func execute(found Installation, utility Utility, visible bool, stopIfShort bool
 
 	log := openLog(found, utility)
 	report.log = log.path
+
+	removed, err := removeOldLogs(found, utility)
+	if err != nil {
+		log.write(fmt.Sprintf("Failed to remove old log files: %s", err))
+	}
+	if len(removed) != 0 {
+		plural := "files"
+		if len(removed) == 1 {
+			plural = "file"
+		}
+		log.write(fmt.Sprintf("Removed old log %s:\n\t%s", plural, strings.Join(removed[:], "\n\t")))
+	}
+
 	// `-v` adds details to the log that the CLI otherwise hides.
 	arguments := []string{utility.Command, "-m", "-p", "-y", "-v", "--path=" + found.Game}
 	arguments = append(arguments, utility.arguments...)
