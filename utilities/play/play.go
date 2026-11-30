@@ -14,7 +14,6 @@ import (
 // The address of the Community login server (18.197.240.229).
 const DEFAULT_LOGIN_SERVER = "ta.kfk4ever.com"
 const MANIFEST = "manifest.json"
-const LOG_NAME = "log.txt"
 const LOGS_DIRECTORY = "Logs"
 const LAUNCHER_LOG_NAME = "launch.txt"
 const GAME_BINARY_NAME = "TribesAscend.exe"
@@ -155,11 +154,6 @@ func gameArguments(loginServer string) []string {
 	return []string{
 		"-hostx=" + loginServer,
 	}
-}
-
-// gameLogPath returns where the game should write its log.
-func gameLogPath(game string) string {
-	return filepath.Join(game, LOGS_DIRECTORY, LOG_NAME)
 }
 
 // fail reports why the game didn't start, to the launcher's log file, and to the console (if there is one).
