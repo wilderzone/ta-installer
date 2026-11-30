@@ -157,7 +157,7 @@ func TestConfigCopyIsSummarisedInTheLog(t *testing.T) {
 	config := t.TempDir()
 	first := strings.Builder{}
 	copyModConfig(game, manifest, config, &first)
-	if !strings.Contains(first.String(), config) || !strings.Contains(first.String(), "2 copied, 0 updated, 0 already up to date") {
+	if !strings.Contains(first.String(), config) || !strings.Contains(first.String(), "\t2 copied\n\t0 updated\n\t0 already up to date\n") {
 		t.Errorf("got log %q, want the directory and both files copied", first.String())
 	}
 
@@ -165,7 +165,7 @@ func TestConfigCopyIsSummarisedInTheLog(t *testing.T) {
 	writeFile(t, filepath.Join(config, "config.lua"), "-- mine")
 	second := strings.Builder{}
 	copyModConfig(game, configManifest(t, game, "v2"), config, &second)
-	if !strings.Contains(second.String(), "0 copied, 1 updated, 0 already up to date, 0 not copied by play, 1 changed since they were copied") {
+	if !strings.Contains(second.String(), "\t0 copied\n\t1 updated\n\t0 already up to date\n\t0 not copied by play\n\t1 changed since they were copied\n") {
 		t.Errorf("got log %q, want the route updated and config.lua kept", second.String())
 	}
 	if !strings.Contains(second.String(), "Not updated, because it's been changed since it was copied: config.lua") {
@@ -182,7 +182,7 @@ func TestConfigThatsAlreadyIdenticalIsUpdatedLater(t *testing.T) {
 
 	log := strings.Builder{}
 	copyModConfig(game, manifest, config, &log)
-	if !strings.Contains(log.String(), "0 copied, 0 updated, 2 already up to date, 0 not copied by play") {
+	if !strings.Contains(log.String(), "\t0 copied\n\t0 updated\n\t2 already up to date\n\t0 not copied by play\n") {
 		t.Errorf("got log %q, want both files taken as up to date", log.String())
 	}
 
@@ -201,7 +201,7 @@ func TestConfigBroughtUpToDateElsewhereIsntCountedAsChanged(t *testing.T) {
 
 	log := strings.Builder{}
 	copyModConfig(game, configManifest(t, game, "v2"), config, &log)
-	if !strings.Contains(log.String(), "0 copied, 1 updated, 1 already up to date, 0 not copied by play, 0 changed since they were copied") {
+	if !strings.Contains(log.String(), "\t0 copied\n\t1 updated\n\t1 already up to date\n\t0 not copied by play\n\t0 changed since they were copied\n") {
 		t.Errorf("got log %q, want config.lua updated and the route up to date", log.String())
 	}
 	if got := readConfigRecord(config)["routes/arx.route"]; got != checksum("route v2") {

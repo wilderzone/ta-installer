@@ -111,7 +111,7 @@ func copyModConfig(game string, manifest installedManifest, config string, log i
 		}
 	}
 
-	fmt.Fprintf(log, "TAMods' config files: %d copied, %d updated, %d already up to date, %d not copied by play, %d changed since they were copied, %d deleted since they were copied, %d failed\n",
+	fmt.Fprintf(log, "TAMods' config files:\n\t%d copied\n\t%d updated\n\t%d already up to date\n\t%d not copied by play\n\t%d changed since they were copied\n\t%d deleted since they were copied\n\t%d failed\n",
 		counts[CONFIG_COPIED], counts[CONFIG_UPDATED], counts[CONFIG_UP_TO_DATE], counts[CONFIG_NOT_COPIED], counts[CONFIG_EDITED], counts[CONFIG_DELETED], failed)
 	for _, key := range edited {
 		fmt.Fprintf(log, "Not updated, because it's been changed since it was copied: %s\n", key)
