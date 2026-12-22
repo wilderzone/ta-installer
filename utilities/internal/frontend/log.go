@@ -80,8 +80,7 @@ func removeOldLogs(installation Installation, utility Utility) ([]string, error)
 		}
 
 		entryName := strings.ToLower(entry.Name())
-		isLogFile := strings.HasPrefix(entryName, utility.Command) && strings.HasSuffix(entryName, LOG_FILE_EXTENSION)
-		if !entry.IsDir() && isLogFile {
+		if !entry.IsDir() && isLogFile(entryName, utility) {
 			found = append(found, entryName)
 		}
 
@@ -94,7 +93,7 @@ func removeOldLogs(installation Installation, utility Utility) ([]string, error)
 
 	slices.Reverse(found)
 	for index, name := range found {
-		if index <= MAX_LOG_FILE_COUNT {
+		if index < MAX_LOG_FILE_COUNT {
 			continue
 		}
 		err := os.Remove(filepath.Join(path, name))
@@ -105,4 +104,12 @@ func removeOldLogs(installation Installation, utility Utility) ([]string, error)
 	}
 
 	return removed, nil
+}
+
+// isLogFile reports whether a file is one of this utility's logs.
+func isLogFile(name string, utility Utility) bool {
+	timestamp, prefixed := strings.CutPrefix(name, utility.Command + "-")
+	timestamp, suffixed := strings.CutSuffix(timestamp, LOG_FILE_EXTENSION)
+	_, err := time.Parse(LOG_TIMESTAMP_FORMAT, timestamp)
+	return prefixed && suffixed && err == nil
 }
