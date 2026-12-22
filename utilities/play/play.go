@@ -154,8 +154,7 @@ func removeOldLogs(game string) ([]string, error) {
 		}
 
 		entryName := strings.ToLower(entry.Name())
-		isLogFile := strings.HasPrefix(entryName, LAUNCHER_LOG_NAME) && strings.HasSuffix(entryName, LAUNCHER_LOG_EXTENSION)
-		if !entry.IsDir() && isLogFile {
+		if !entry.IsDir() && isLogFile(entryName) {
 			found = append(found, entryName)
 		}
 
@@ -168,7 +167,7 @@ func removeOldLogs(game string) ([]string, error) {
 
 	slices.Reverse(found)
 	for index, name := range found {
-		if index <= MAX_LOG_FILE_COUNT {
+		if index < MAX_LOG_FILE_COUNT {
 			continue
 		}
 		err := os.Remove(filepath.Join(path, name))
@@ -179,6 +178,14 @@ func removeOldLogs(game string) ([]string, error) {
 	}
 
 	return removed, nil
+}
+
+// isLogFile reports whether a file is one of the launcher's logs.
+func isLogFile(name string) bool {
+	timestamp, prefixed := strings.CutPrefix(name, LAUNCHER_LOG_NAME + "-")
+	timestamp, suffixed := strings.CutSuffix(timestamp, "." + LAUNCHER_LOG_EXTENSION)
+	_, err := time.Parse(LAUNCHER_LOG_TIMESTAMP_FORMAT, timestamp)
+	return prefixed && suffixed && err == nil
 }
 
 // gameDirectory returns the installation this executable was installed into, confirmed by
