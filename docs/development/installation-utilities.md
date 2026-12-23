@@ -35,7 +35,7 @@ On Windows, each of the game's shortcuts carries an AppUserModelID (`Wilderzone.
 
 ### TAMods
 
-If the TAMods asset is installed, `play` loads [TAMods](https://www.tamods.org/) into the game on launch (using [the same DLL-swap method as T:A Launcher](https://github.com/Dylan-B-D/ta-launcher/blob/main/src-tauri/src/commands/launch_game.rs)). Before the game starts, each of the game's `FonixTtsDtSimple*.dll` text-to-speech libraries in `Binaries/Win32` is replaced with copies of `Mods/TAMods/TAMods.dll`, and the original DLLs are set aside as `.tai-original` files. Once the game exits, the `FonixTtsDtSimple*.dll` DLLs are returned, so `verify` sees a complete installation. If `play` fails to return the original DLLs (eg, the computer lost power), it does so before the next launch. If TAMods can't be applied, the game starts without it, and the failure is recorded in the launch's log in `Logs`.
+If the TAMods asset is installed, `play` loads [TAMods](https://www.tamods.org/) into the game on launch (using [the same DLL-swap method as T:A Launcher](https://github.com/Dylan-B-D/ta-launcher/blob/main/src-tauri/src/commands/launch_game.rs)). Before the game starts, each of the game's `FonixTtsDtSimple*.dll` text-to-speech libraries in `Binaries/Win32` is replaced with a copy of `Mods/TAMods/TAMods.dll`, and the original DLLs are set aside as `.tai-original` files. Once the game exits, the `FonixTtsDtSimple*.dll` DLLs are returned, so `verify` sees a complete installation. If `play` fails to return the original DLLs (eg, the computer lost power), it does so before the next launch. If TAMods can't be applied, the game starts without it, and the failure is recorded in the launch's log.
 
 
 #### Configuration

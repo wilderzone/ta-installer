@@ -21,9 +21,7 @@ const TAMODS_DLL = "TAMods.dll"
 // ORIGINAL_SUFFIX marks the game's own copy of a DLL, while TAMods stands in for it.
 const ORIGINAL_SUFFIX = ".tai-original"
 
-// STAND_IN_DLLS are the game's text-to-speech libraries, one for each language, which TAMods
-// stands in for: the game loads them as it starts, and loads TAMods along with them. TAMods
-// takes the place of every one that's installed, the way T:A Launcher does it.
+// STAND_IN_DLLS are the game's text-to-speech libraries, which TAMods replaces on launch.
 var STAND_IN_DLLS = []string{
 	"FonixTtsDtSimpleFr.dll",
 	"FonixTtsDtSimpleGr.dll",
@@ -61,12 +59,12 @@ func binariesDirectory(game string) string {
 // Nothing here stops the game from starting: if TAMods can't be applied, the game starts
 // without it, and the reason is logged.
 func applyMods(game string, log io.Writer) {
-	// The game's own DLLs may not have been put back after the last game, if play didn't get
-	// to do it (eg, the computer lost power). They're put back first, so that TAMods never
+	// The game's own DLLs may not have been put back after the last game, if play was unable
+	// to do so (eg, the computer lost power). They're put back first, so that TAMods never
 	// takes the place of a copy of itself, and the backups of the game's own are never lost.
 	err := restoreOriginals(game)
 	if err != nil {
-		fmt.Fprintf(log, "Couldn't apply TAMods: the game's own DLLs couldn't be put back after the last game: %s\n", err.Error())
+		fmt.Fprintf(log, "Couldn't apply TAMods: the game's own DLLs couldn't be restored after the last game: %s\n", err.Error())
 		return
 	}
 
@@ -81,7 +79,7 @@ func applyMods(game string, log io.Writer) {
 		return
 	}
 	if tamods == "" {
-		fmt.Fprintln(log, "TA Mods isn't installed, so the game starts without it")
+		fmt.Fprintln(log, "TA Mods isn't installed, so the game will be started without it")
 		return
 	}
 
@@ -90,7 +88,7 @@ func applyMods(game string, log io.Writer) {
 		fmt.Fprintf(log, "Couldn't apply TAMods: %s\n", err.Error())
 		err = restoreOriginals(game)
 		if err != nil {
-			fmt.Fprintf(log, "Couldn't put the game's own DLLs back: %s\n", err.Error())
+			fmt.Fprintf(log, "Couldn't restore the game's own DLLs: %s\n", err.Error())
 		}
 		return
 	}
@@ -104,12 +102,12 @@ func applyMods(game string, log io.Writer) {
 	copyModConfig(game, manifest, configDirectory(documents), log)
 }
 
-// removeMods puts the game's own DLLs back once the game has exited, so the installation is
-// as it was installed - and `verify` doesn't take TAMods for damage.
+// removeMods restores the game's own DLLs once the game has exited, so the installation is
+// as it was installed - and `verify` doesn't mistake TAMods for damage.
 func removeMods(game string, log io.Writer) {
 	err := restoreOriginals(game)
 	if err != nil {
-		fmt.Fprintf(log, "Couldn't put the game's own DLLs back: %s\n", err.Error())
+		fmt.Fprintf(log, "Couldn't restore the game's own DLLs: %s\n", err.Error())
 	}
 }
 
@@ -146,7 +144,7 @@ func tamodsDLL(game string, manifest installedManifest) (string, string, error) 
 
 // standIn has the DLL at `tamods` take the place of each of the game's STAND_IN_DLLS, checking
 // each copy against `checksum`. The game's own copy is set aside beside it, rather than held in
-// memory, so that it survives play itself not getting to put it back.
+// memory, so that it survives play itself not getting a chance to restore it.
 func standIn(game string, tamods string, checksum string) error {
 	_, err := os.Stat(tamods)
 	if err != nil {
@@ -175,9 +173,8 @@ func standIn(game string, tamods string, checksum string) error {
 	return nil
 }
 
-// restoreOriginals puts back each of the game's own DLLs that has been set aside, replacing
-// TAMods. It carries on past a DLL that can't be put back, so that one doesn't keep the
-// rest from being.
+// restoreOriginals puts back each of the game's own DLLs that has been set aside.
+// It carries on past a DLL that can't be restored, so that one doesn't block the rest.
 func restoreOriginals(game string) error {
 	failures := []error{}
 	for _, name := range STAND_IN_DLLS {
@@ -187,7 +184,7 @@ func restoreOriginals(game string) error {
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
-		// A rename replaces TAMods in one step, so there's never a moment without either.
+		// A rename replaces TAMods in one step, so there's never a moment without either file.
 		if err == nil {
 			err = os.Rename(original, path)
 		}

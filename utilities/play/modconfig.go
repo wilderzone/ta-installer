@@ -66,8 +66,7 @@ const (
 	CONFIG_DELETED                         // The copy there has been deleted, so it stayed deleted.
 )
 
-// copyModConfig copies the installation's CONFIG_ASSETS into TAMods' config directory, where
-// TAMods looks for them, and logs what happened to them.
+// copyModConfig copies the installation's CONFIG_ASSETS into TAMods' config directory.
 //
 // The files there are the user's: Ubermenu saves its settings into its own files, and
 // config.lua is there to be edited. So a file is only copied where there isn't one yet, and
@@ -134,8 +133,7 @@ func copyConfigFile(source string, destination string, checksum string, recorded
 	_, err := os.Stat(destination)
 	switch {
 		case errors.Is(err, fs.ErrNotExist):
-			// One that was copied and has since been deleted stays deleted (eg, a config.lua
-			// removed to turn Ubermenu off).
+			// One that was copied and has since been deleted stays deleted (eg, a config.lua removed to turn Ubermenu off).
 			if recorded != "" {
 				return CONFIG_DELETED, nil
 			}
