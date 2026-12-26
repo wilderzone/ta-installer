@@ -16,7 +16,7 @@ CI automatically publishes releases to the CDN. To create a release:
    ```
 3. Once every build has passed, the "Publish to the CDN" job waits for approval in the `CDN` environment. Download the run's artifacts and test them on Windows and Linux before approving it.
 
-The job fails if the tag isn't on `origin/main`, or doesn't match the version in `tauri.conf.json`. Otherwise it uploads the GUI executables and both installation utilities packages to `/ta/game/installer/` on the CDN, then purges those URLs from Cloudflare's cache. Nothing else under that directory is touched, so the GUI's models are left alone.
+The job fails if the tag isn't on `origin/main`, doesn't match the version in `config.go`, or doesn't match the version in `tauri.conf.json`. Otherwise it uploads the GUI executables and both installation utilities packages to `/ta/game/installer/` on the CDN, then purges those URLs from Cloudflare's cache. Nothing else under that directory is touched, so the GUI's models are left alone.
 
 The `CDN` environment holds the job's secrets:
 

@@ -90,6 +90,7 @@ jobs:
             utilities/dist/Installer-linux-amd64.zip
             utilities/dist/Installer-windows-amd64.json
             utilities/dist/Installer-windows-amd64.zip
+            utilities/dist/Linux/tai-cli
           # A build that produced no package is a failed build, not a warning: the
           # packages are the only reason this job runs.
           if-no-files-found: error
@@ -210,18 +211,27 @@ jobs:
             exit 1
           fi
 
-      - name: Check the tag matches the app version
+      - uses: actions/download-artifact@v7
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Check the tag matches the CLI version
+        run: |
+          chmod +x dist/Linux/tai-cli
+          version=$(dist/Linux/tai-cli version -m | jq -r .message)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::$GITHUB_REF_NAME doesn't match version $version in config.go."
+            exit 1
+          fi
+
+      - name: Check the tag matches the GUI version
         run: |
           version=$(jq -r .version gui/src-tauri/tauri.conf.json)
           if [ "$GITHUB_REF_NAME" != "v$version" ]; then
             echo "::error::$GITHUB_REF_NAME doesn't match version $version in tauri.conf.json."
             exit 1
           fi
-
-      - uses: actions/download-artifact@v7
-        with:
-          path: dist
-          merge-multiple: true
 
       - name: Create the version file
         working-directory: dist
