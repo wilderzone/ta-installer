@@ -2,11 +2,12 @@
 import { computed } from 'vue';
 import { Asset } from '../manifest';
 import { store } from '../store';
+import Spinner from './Spinner.vue';
 
+const remoteAssets = computed(() => store.manifest.remote?.assets ?? []);
 const categories = computed(() => {
 	const output: Record<string, Array<Asset>> = {};
-	const assets = store.manifest.remote?.assets ?? [];
-	for (const asset of assets) {
+	for (const asset of remoteAssets.value) {
 		if (asset.type in output) {
 			output[asset.type].push(asset);
 		} else {
@@ -45,7 +46,11 @@ function toggle(event: InputEvent, asset: Asset): void {
 </script>
 
 <template>
-	<ul class="asset-list" aria-label="Installable assets">
+	<ul
+		v-if="remoteAssets.length"
+		class="asset-list"
+		aria-label="Installable assets"
+	>
 		<li
 			v-for="assets, category of categories"
 			class="category"
@@ -71,6 +76,7 @@ function toggle(event: InputEvent, asset: Asset): void {
 			</ul>
 		</li>
 	</ul>
+	<Spinner v-else size="l" message="Loading..." />
 </template>
 
 <style scoped>
