@@ -68,6 +68,9 @@ func main() {
 
 		case "verify":
 			err = Verify(ctx, &logger, arguments)
+
+		case "version":
+			err = Version(ctx, &logger, arguments)
 	}
 
 	// A cancelled run is reported rather than failed: it stopped at a safe point and logs

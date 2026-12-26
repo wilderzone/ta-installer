@@ -103,6 +103,8 @@ Passing the `-m` [flag](/cli/options#flags) will instruct TAI to output machine-
 - `UTILITIES_SUCCESS`
 - `UTILITIES_VERIFIED`
 - `VERIFY_INTERRUPTED`
+- `VERSION_GAME`
+- `VERSION_INSTALLER`
 </details>
 
 

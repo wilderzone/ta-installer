@@ -31,7 +31,7 @@ func addUninstallerToRegistry(root string, refreshInstallDate bool) error {
 		return err
 	}
 
-	err = key.SetStringValue("DisplayVersion", UNINSTALLER_DISPLAY_VERSION)
+	err = key.SetStringValue("DisplayVersion", VERSION)
 	if err != nil {
 		return err
 	}

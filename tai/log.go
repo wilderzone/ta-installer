@@ -178,6 +178,8 @@ var (
 	UTILITIES_SUCCESS         = LogLine{Type: "UTILITIES_SUCCESS", Message: "Downloaded installation utilities."}
 	UTILITIES_VERIFIED        = LogLine{Type: "UTILITIES_VERIFIED", Message: "Installation utilities verified."}
 	VERIFY_INTERRUPTED        = LogLine{Type: "VERIFY_INTERRUPTED", Message: "Verification interrupted. Run \"verify\" again to finish checking the installation."}
+	VERSION_GAME              = LogLine{Type: "VERSION_GAME", Message: "Game version:"}
+	VERSION_INSTALLER         = LogLine{Type: "VERSION_INSTALLER", Message: "Installer version:"}
 	PROGRESS                  = LogLine{Type: "PROGRESS", Index: 0, Total: 0, Message: ""}
 	ERROR                     = LogLine{Type: "ERROR", Message: ""}
 )
@@ -387,7 +389,12 @@ func (l *Logger) log(message LogLine, additional ...any) {
 		return
 	}
 
-	message.Message = strings.TrimSpace(message.Message + " " + fmt.Sprint(additional...))
+	// In machine mode, and for certain message types, retain only the additional data.
+	if l.machine && (message.Type == VERSION_GAME.Type || message.Type == VERSION_INSTALLER.Type) {
+		message.Message = fmt.Sprint(additional...)
+	} else {
+		message.Message = strings.TrimSpace(message.Message + " " + fmt.Sprint(additional...))
+	}
 
 	// Hold the lock across the write so a spinner frame can't land mid-line, and
 	// wipe the spinner first so it isn't left behind in the scrollback.

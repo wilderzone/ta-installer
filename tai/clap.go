@@ -22,6 +22,7 @@ var methods = [...]string{
 	"check-updates",
 	"install",
 	"verify",
+	"version",
 	"update",
 	"uninstall",
 }
@@ -43,6 +44,7 @@ var commands = map[string]commandSpec{
 	"check-updates": {needsPath: true, needsRepo: true},
 	"install":       {needsPath: true, needsRepo: true},
 	"verify":        {needsPath: true, needsRepo: true},
+	"version":       {},
 	"update":        {needsPath: true, needsRepo: true},
 	"uninstall":     {needsPath: true},
 }

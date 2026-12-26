@@ -10,11 +10,11 @@ const SHORTCUT_DIRECTORY = "Tribes Ascend"
 const INSTALLATION_UTILITIES_DIRECTORY = "Installer"
 const LOGS_DIRECTORY = "Logs"
 const TEMP_DIRECTORY = "Temp"
-const UNINSTALLER_DISPLAY_VERSION = "0.3.0"
 const UNINSTALLER_ABOUT_LINK = "https://wilderzone.org/docs/ta-installer"
 const UNINSTALLER_HELP_LINK = "https://wilderzone.org/docs/ta-installer"
 const UNINSTALLER_UPDATES_LINK = "https://wilderzone.org/docs/ta-installer/updates"
 const UNINSTALLER_PUBLISHER = "Wilderzone"
+const VERSION = "0.3.0"
 
 // Maximum number of assets to process concurrently. Downloads are network-bound
 // (kept modest to avoid hammering the CDN); verification is disk/CPU-bound.
