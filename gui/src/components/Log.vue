@@ -35,7 +35,7 @@ section.log {
 	margin: 0 var(--border-radius);
 	padding: var(--padding);
 	padding-top: var(--padding-half);
-	font-size: 0.9rem;
+	font-size: --font-size-s;
 	background: var(--color-card);
 	border-radius: 0 0 var(--border-radius) var(--border-radius);
 }
@@ -62,7 +62,7 @@ button.clear {
 	min-height: 2em;
 	padding: 0;
 	color: var(--color-text);
-	font-size: 0.8rem;
+	font-size: var(--font-size-xs);
 	background: var(--color-card);
 	border-radius: 50%;
 }

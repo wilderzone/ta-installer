@@ -166,7 +166,7 @@ async function openAssetSelector(): Promise<void> {
 	& > button {
 		grid-area: edit;
 		min-height: 24px;
-		font-size: 0.8rem;
+		font-size: var(--font-size-xs);
 		border-radius: 0 0 var(--border-radius) var(--border-radius);
 		transition: 0.1s ease opacity;
 

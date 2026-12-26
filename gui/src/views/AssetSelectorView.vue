@@ -33,7 +33,7 @@ main {
 		grid-area: heading;
 		align-self: center;
 		margin: 0;
-		font-size: 1.4rem;
+		font-size: var(--font-size-l);
 		font-style: italic;
 		font-weight: normal;
 	}

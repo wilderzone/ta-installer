@@ -161,7 +161,7 @@ function change(event: Event): void {
 	gap: var(--fieldset-inline-padding);
 	height: var(--input-height);
 	padding-inline: var(--fieldset-inline-padding);
-	font-size: 0.8rem;
+	font-size: var(--font-size-xs);
 	font-style: italic;
 	background: var(--color-card);
 	border-radius: var(--border-radius);

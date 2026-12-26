@@ -113,7 +113,7 @@ function change(event: Event, value: string): void {
 
 		& .sublabel {
 			color: var(--color-text-dim);
-			font-size: 0.8rem;
+			font-size: var(--font-size-xs);
 		}
 	}
 

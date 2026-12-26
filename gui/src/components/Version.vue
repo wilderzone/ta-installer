@@ -24,7 +24,7 @@ getVersion().then(v => version.value = v);
 	left: 0;
 	padding: var(--gap-s);
 	color: white;
-	font-size: 0.8rem;
+	font-size: var(--font-size-xs);
 	opacity: 0.25;
 }
 </style>

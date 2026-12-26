@@ -24,7 +24,7 @@ const message = computed(() => {
 	margin: 0;
 	min-height: calc(1em + 2px);
 	padding: 2px var(--fieldset-inline-padding);
-	font-size: 0.8rem;
+	font-size: var(--font-size-xs);
 	overflow-wrap: anywhere;
 }
 </style>
