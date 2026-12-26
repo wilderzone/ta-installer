@@ -7,6 +7,7 @@ import DriversDialog from '../components/DriversDialog.vue';
 import FocusOverlay from '../components/FocusOverlay.vue';
 import Logo from '../components/Logo.vue';
 import Scene from '../components/Scene.vue';
+import Version from '../components/Version.vue';
 import WindowButtons from '../components/WindowButtons.vue';
 
 const driversDialogOpen = ref(false);
@@ -21,6 +22,7 @@ const driversDialogOpen = ref(false);
 			<Configurator />
 		</Card>
 	</main>
+	<Version />
 	<DriversDialog v-model:open="driversDialogOpen" />
 	<FocusOverlay />
 	<WindowButtons />
