@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/ncruces/zenity"
-	"wilderzone.org/tai-utilities/internal/frontend"
+	"wilderzone.org/tai/utilities/internal/frontend"
 )
 
 const TITLE = "Uninstall " + frontend.PRODUCT_NAME

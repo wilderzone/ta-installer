@@ -37,30 +37,17 @@ jobs:
       - name: Test
         run: go test -count=1 ./...
 
-      # The CLI has to keep building for both platforms from either one, because the
-      # platform split lives in build tags rather than in separate packages.
+      # The CLI and the installation utilities have to keep building for both platforms from
+      # either one, because the platform split lives in build tags rather than in separate packages.
       - name: Cross-compile
         shell: bash
         run: |
           for target in linux windows; do
             echo "::group::GOOS=$target"
-            GOOS=$target GOARCH=amd64 go build -o /dev/null ./tai
+            GOOS=$target GOARCH=amd64 go build -o /dev/null ./...
             GOOS=$target go vet ./...
             echo "::endgroup::"
           done
-
-      # Separate modules, so ./... in the root doesn't reach them. The launcher runs on
-      # both platforms; the other three are Windows-only shims for Explorer.
-      - name: Build the installation utilities
-        shell: bash
-        run: |
-          for module in uninstall update verify; do
-            (cd "utilities/$module" && GOOS=windows GOARCH=amd64 go build -o /dev/null .)
-          done
-          for target in linux windows; do
-            (cd utilities/play && GOOS=$target GOARCH=amd64 go build -o /dev/null . && GOOS=$target go vet ./...)
-          done
-          (cd utilities/play && go test -count=1 ./...)
 
   utilities:
     name: Utilities (ubuntu-latest)

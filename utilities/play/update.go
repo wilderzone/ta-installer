@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/ncruces/zenity"
-	"wilderzone.org/tai-utilities/internal/frontend"
+	"wilderzone.org/tai/utilities/internal/frontend"
 )
 
 // UPDATE_CHECK_TIMEOUT is how long the update check can hold up the game. A slow or missing

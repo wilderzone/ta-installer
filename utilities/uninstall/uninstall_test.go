@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"wilderzone.org/tai-utilities/internal/frontend"
+	"wilderzone.org/tai/utilities/internal/frontend"
 )
 
 // installation lays out an installation directory holding the utilities directory and the
