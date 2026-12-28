@@ -8,17 +8,21 @@ import (
 	"path/filepath"
 )
 
-func prerequisites(ctx context.Context, logger *Logger, arguments arguments) error {
-	// Check if d3dx9 is already installed. Note that the Windows directory must be
-	// joined from a rooted path: filepath.Join("C:", ...) yields the drive-relative
-	// "C:Windows", which never resolves.
+// directXInstalled reports whether the part of DirectX 9 that the game needs is installed.
+//
+// This is only a variable so that the tests never set off a real DirectX installation.
+var directXInstalled = func() bool {
+	// Note that the Windows directory must be joined from a rooted path:
+	// filepath.Join("C:", ...) yields the drive-relative "C:Windows", which never resolves.
 	windowsDirectory := os.Getenv("SystemRoot")
 	if windowsDirectory == "" {
 		windowsDirectory = filepath.Join("C:\\", "Windows")
 	}
-	d3dx9Path := filepath.Join(windowsDirectory, "SysWOW64", "d3dx9_24.dll")
-	d3dExists := fileExists(d3dx9Path)
-	if d3dExists {
+	return fileExists(filepath.Join(windowsDirectory, "SysWOW64", "d3dx9_24.dll"))
+}
+
+func prerequisites(ctx context.Context, logger *Logger, arguments arguments) error {
+	if directXInstalled() {
 		return nil
 	}
 
@@ -69,8 +73,7 @@ func prerequisites(ctx context.Context, logger *Logger, arguments arguments) err
 	logger.detail("directx 9 setup", setupErr)
 
 	// Confirm the runtime the game actually needs is present.
-	d3dExists = fileExists(d3dx9Path)
-	if d3dExists {
+	if directXInstalled() {
 		return nil
 	}
 

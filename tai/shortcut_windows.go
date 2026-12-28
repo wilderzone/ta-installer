@@ -73,7 +73,9 @@ func removeShortcuts(root string) error {
 
 // getSpecialFolder retrieves the real path for a given "Special Folder" in Windows.
 // For a list of all Special Folders see: https://learn.microsoft.com/en-us/dotnet/api/system.environment.specialfolder
-func getSpecialFolder(folder string) (string, error) {
+//
+// This is only a variable so that the tests can leave the real folders alone.
+var getSpecialFolder = func(folder string) (string, error) {
 	script := fmt.Sprintf("[Environment]::GetFolderPath([Environment+SpecialFolder]::%s)", folder)
 	command := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", script)
 	stdout, err := command.Output()

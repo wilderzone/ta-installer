@@ -1,6 +1,8 @@
 package main
 
-const DEFAULT_REPO = "https://cdn.wilderzone.org/ta/game"
+// The official CDN. This is only a variable so that the tests can stand in for it.
+var DEFAULT_REPO = "https://cdn.wilderzone.org/ta/game"
+
 const GAME_BINARY_NAME = "TribesAscend.exe"
 const LOGIN_SERVER_COMMUNITY = "ta.kfk4ever.com"
 const LOGIN_SERVER_PUG = "ta.dodgesdomain.com"
