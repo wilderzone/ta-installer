@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 
 	"wilderzone.org/tai/internal/assets"
+	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/installation"
 )
 
 // Handle the "install" command.
@@ -110,7 +112,7 @@ func Install(ctx context.Context, logger *Logger, arguments arguments) error {
 	manifest.Assets = assets.ApplyAutomatic(manifest.Assets, explicit, installed)
 
 	// Persist the manifest before downloading, so an interrupted install is still recognised.
-	_, err = storeManifest(manifest, arguments.path)
+	err = installation.WriteManifest(arguments.path, manifest)
 	if err != nil {
 		return userErrorf(err, "Couldn't save the manifest to %s.", arguments.path)
 	}
@@ -148,7 +150,7 @@ func Install(ctx context.Context, logger *Logger, arguments arguments) error {
 	}
 
 	// Create the logs directory.
-	err = os.MkdirAll(filepath.Join(arguments.path, LOGS_DIRECTORY), os.FileMode(0755))
+	err = os.MkdirAll(filepath.Join(arguments.path, config.LOGS_DIRECTORY), os.FileMode(0755))
 	if err != nil {
 		return fmt.Errorf("create logs directory: %w", err)
 	}

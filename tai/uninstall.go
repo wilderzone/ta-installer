@@ -10,6 +10,7 @@ import (
 	"slices"
 
 	"wilderzone.org/tai/internal/assets"
+	"wilderzone.org/tai/internal/installation"
 )
 
 // Handle the "uninstall" command.
@@ -119,7 +120,7 @@ func Uninstall(ctx context.Context, logger *Logger, arguments arguments) error {
 
 	// Rewrite the manifest so it reflects the assets that remain installed. Keep the
 	// existing version - the surviving assets are unchanged.
-	_, err = storeManifest(Manifest{Assets: survivors, Version: installed.Version}, arguments.path)
+	err = installation.WriteManifest(arguments.path, Manifest{Assets: survivors, Version: installed.Version})
 	if err != nil {
 		return userErrorf(err, "Removed the assets, but couldn't update the manifest at %s.", arguments.path)
 	}

@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"wilderzone.org/tai/internal/config"
 )
 
 // These test each of the subcommands from the outside: they run the CLI as a process of its own,
@@ -185,7 +187,7 @@ func TestUninstallFromInsideLeavesTheUtilities(t *testing.T) {
 	s.cdn.publishUtilities(string(cli))
 	s.tai("install", "-y").expect(0, "INSTALL_SUCCESS")
 
-	command.Path = s.path(filepath.Join(INSTALLATION_UTILITIES_DIRECTORY, CLI_NAME))
+	command.Path = s.path(filepath.Join(INSTALLATION_UTILITIES_DIRECTORY, config.CLI_NAME))
 	s.run(command).expect(0, "UNINSTALL_SUCCESS")
 	entries, err := os.ReadDir(s.root)
 	if err != nil || len(entries) != 1 || entries[0].Name() != INSTALLATION_UTILITIES_DIRECTORY {

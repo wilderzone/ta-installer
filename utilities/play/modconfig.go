@@ -11,6 +11,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"wilderzone.org/tai/internal/assets"
 )
 
 // CONFIG_ASSETS are the assets that TAMods reads from its config directory rather than from
@@ -74,7 +76,7 @@ const (
 // was copied. A file that someone else put there is treated as a copy only if it's exactly the
 // installation's version. Any other file, or a copy that's been changed or deleted since it
 // was copied, is left as it is.
-func copyModConfig(game string, manifest installedManifest, config string, log io.Writer) {
+func copyModConfig(game string, manifest assets.Manifest, config string, log io.Writer) {
 	fmt.Fprintf(log, "TAMods' config directory: %s\n", config)
 
 	record := readConfigRecord(config)

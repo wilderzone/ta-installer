@@ -7,6 +7,7 @@ import (
 	"io/fs"
 
 	"wilderzone.org/tai/internal/assets"
+	"wilderzone.org/tai/internal/installation"
 )
 
 // Handle the "update" command.
@@ -70,7 +71,7 @@ func Update(ctx context.Context, logger *Logger, arguments arguments) error {
 	}
 
 	// Save the new manifest, and then patch the local assets.
-	_, err = storeManifest(remoteManifest, arguments.path)
+	err = installation.WriteManifest(arguments.path, remoteManifest)
 	if err != nil {
 		return userErrorf(err, "Couldn't save the updated manifest to %s.", arguments.path)
 	}

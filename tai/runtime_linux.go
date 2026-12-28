@@ -11,17 +11,12 @@ import (
 	"strings"
 
 	"wilderzone.org/tai/internal/assets"
+	"wilderzone.org/tai/internal/config"
 )
-
-// The compatibility runtime lives inside the installation, so that uninstalling the game
-// is still "remove one directory" and so that each installation pins the runtime it was
-// tested against. What it takes to *run* the game through it belongs to the play utility;
-// the installer only puts it there and keeps it healthy.
-const RUNTIME_DIRECTORY = "Runtime"
 
 // runtimeDirectory returns the directory the compatibility runtime is unpacked into.
 func runtimeDirectory(root string) string {
-	return filepath.Join(root, RUNTIME_DIRECTORY)
+	return filepath.Join(root, config.RUNTIME_DIRECTORY)
 }
 
 // runtimeIsMissing reports whether the compatibility runtime is absent. It mirrors

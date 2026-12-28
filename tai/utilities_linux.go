@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"wilderzone.org/tai/internal/config"
 )
 
 // replaceInPlace overwrites the file at targetPath with the one at stagedPath.
@@ -45,7 +47,7 @@ func createUninstallShortcut(root string) error {
 	// Utilities installed before the uninstall utility existed leave the CLI to do the job.
 	// It asks for confirmation and reports what it removed, so it needs a terminal to do it in.
 	if !fileExists(UNINSTALL_UTILITY.path(root)) {
-		cli := filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, CLI_NAME)
+		cli := filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, config.CLI_NAME)
 		entry.Exec = fmt.Sprintf("%s uninstall --path=%s", quoteExecArgument(cli), quoteExecArgument(root))
 		entry.Terminal = true
 	}

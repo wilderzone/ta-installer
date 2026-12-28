@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"wilderzone.org/tai/internal/config"
 )
 
 // runLogName returns the name of the log of a utility's run started at the given time.
@@ -19,7 +21,7 @@ func TestOpenLogStartsANewLogForEachRun(t *testing.T) {
 	// problem can still be found once the utility has been run again.
 	found := Installation{Game: t.TempDir()}
 	utility := Utility{Command: "verify"}
-	logs := filepath.Join(found.Game, LOGS_DIRECTORY)
+	logs := filepath.Join(found.Game, config.LOGS_DIRECTORY)
 	err := os.MkdirAll(logs, os.FileMode(0755))
 	if err != nil {
 		t.Fatalf("create the logs directory: %v", err)
@@ -67,7 +69,7 @@ func TestOpenLogStartsANewLogForEachRun(t *testing.T) {
 // installationWithLogs creates an installation whose logs directory holds the given files.
 func installationWithLogs(t *testing.T, files ...string) Installation {
 	game := t.TempDir()
-	logs := filepath.Join(game, LOGS_DIRECTORY)
+	logs := filepath.Join(game, config.LOGS_DIRECTORY)
 	err := os.MkdirAll(logs, os.FileMode(0755))
 	if err != nil {
 		t.Fatalf("create the logs directory: %v", err)
@@ -83,7 +85,7 @@ func installationWithLogs(t *testing.T, files ...string) Installation {
 
 // remainingLogs returns the names of the files left in an installation's logs directory.
 func remainingLogs(t *testing.T, found Installation) []string {
-	entries, err := os.ReadDir(filepath.Join(found.Game, LOGS_DIRECTORY))
+	entries, err := os.ReadDir(filepath.Join(found.Game, config.LOGS_DIRECTORY))
 	if err != nil {
 		t.Fatalf("read the logs directory: %v", err)
 	}

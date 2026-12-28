@@ -6,10 +6,9 @@ import (
 	"io/fs"
 	"os"
 	"strings"
-)
 
-// TODO: There should be a cross-module config file for settings like this.
-const MANIFEST_NAME = "manifest.json"
+	"wilderzone.org/tai/internal/config"
+)
 
 // CreateAsset builds a manifest asset from a given directory, checksumming every file.
 func CreateAsset(path string, name string) (Asset, error) {
@@ -71,7 +70,7 @@ func CreateManifest(path string) (Manifest, error) {
 
 		entryName := strings.ToLower(entry.Name())
 		hasJsonExtension := strings.HasSuffix(entryName, ".json")
-		isManifestFile := entryName == MANIFEST_NAME
+		isManifestFile := entryName == config.MANIFEST_NAME
 		if !entry.IsDir() && hasJsonExtension && !isManifestFile {
 			file, err := f.Open(path)
 			if err != nil {

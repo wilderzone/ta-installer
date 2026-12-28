@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"wilderzone.org/tai/internal/assets"
+	"wilderzone.org/tai/internal/config"
 )
 
 // SCRIPT is what TAI's own packages are filled with: a program that does nothing.
@@ -146,7 +147,7 @@ func (r *repository) publishUtilities(cli string) {
 	listed := Asset{}
 	for _, file := range INSTALLATION_UTILITIES.Files {
 		contents[file.File] = SCRIPT
-		if file.File == CLI_NAME {
+		if file.File == config.CLI_NAME {
 			contents[file.File] = cli
 		}
 		listed.Files = append(listed.Files, File{File: file.File, Checksum: checksum(contents[file.File])})

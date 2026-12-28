@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/ncruces/zenity"
+	"wilderzone.org/tai/internal/config"
 )
 
 // CANCEL_COMMAND asks the CLI to stop at its next safe point, when written to its standard
@@ -269,7 +270,7 @@ func (r *cliRun) wait(o *outcome, utility Utility, log *runLog) error {
 	}
 	err := r.command.Wait()
 	if err != nil {
-		log.write(fmt.Sprintf("%s %s: %s", CLI_NAME, utility.Command, err.Error()))
+		log.write(fmt.Sprintf("%s %s: %s", config.CLI_NAME, utility.Command, err.Error()))
 	}
 	return err
 }

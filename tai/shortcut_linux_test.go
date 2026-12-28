@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"wilderzone.org/tai/internal/config"
 )
 
 func TestQuoteExecArgumentQuotesSpaces(t *testing.T) {
@@ -320,7 +322,7 @@ func TestShortcutsGoInTheMenuWhetherOrNotOnTheDesktop(t *testing.T) {
 
 func TestOnlyTheGameEntryClaimsTheGameWindow(t *testing.T) {
 	root := t.TempDir()
-	if entry := readEntry(t, gameEntry(root, ICON_NAME)); !strings.Contains(entry, "StartupWMClass=" + GAME_BINARY_NAME + "\n") {
+	if entry := readEntry(t, gameEntry(root, ICON_NAME)); !strings.Contains(entry, "StartupWMClass=" + config.GAME_BINARY_NAME + "\n") {
 		t.Errorf("got:\n%s\nwant the game entry tied to the game's window", entry)
 	}
 	// A utility's window is a dialog, so an entry waiting for the game's window would leave
@@ -334,7 +336,7 @@ func TestOnlyTheGameEntryClaimsTheGameWindow(t *testing.T) {
 func TestUninstallEntryRunsTheUninstallUtility(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	root := filepath.Join(t.TempDir(), "Tribes Ascend")
-	installUtilities(t, root, CLI_NAME, UNINSTALL_NAME)
+	installUtilities(t, root, config.CLI_NAME, UNINSTALL_NAME)
 
 	if err := createUninstallShortcut(root); err != nil {
 		t.Fatalf("create uninstall shortcut: %v", err)
@@ -354,7 +356,7 @@ func TestUninstallEntryFallsBackToTheCLI(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	root := filepath.Join(t.TempDir(), "Tribes Ascend")
 	// Utilities from before the uninstall utility existed.
-	installUtilities(t, root, CLI_NAME)
+	installUtilities(t, root, config.CLI_NAME)
 
 	if err := createUninstallShortcut(root); err != nil {
 		t.Fatalf("create uninstall shortcut: %v", err)
@@ -364,7 +366,7 @@ func TestUninstallEntryFallsBackToTheCLI(t *testing.T) {
 		t.Fatalf("read uninstall entry: %v", err)
 	}
 	entry := string(content)
-	cli := quoteExecArgument(filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, CLI_NAME))
+	cli := quoteExecArgument(filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, config.CLI_NAME))
 	if !strings.Contains(entry, "Exec=" + escapeDesktopValue(cli) + " uninstall") || !strings.Contains(entry, "Terminal=true\n") {
 		t.Errorf("got:\n%s\nwant the CLI, in a terminal", entry)
 	}

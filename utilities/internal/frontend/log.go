@@ -10,9 +10,10 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"wilderzone.org/tai/internal/config"
 )
 
-const LOGS_DIRECTORY = "Logs"
 const LOG_FILE_EXTENSION = ".txt"
 const LOG_TIMESTAMP_FORMAT = "2006.01.02-15.04.05"
 const MAX_LOG_FILE_COUNT = 3
@@ -31,7 +32,7 @@ type runLog struct {
 func openLog(found Installation, utility Utility) *runLog {
 	timestamp := time.Now().Format(LOG_TIMESTAMP_FORMAT)
 	fileName := fmt.Sprintf("%s-%s%s", utility.Command, timestamp, LOG_FILE_EXTENSION)
-	path := filepath.Join(found.Game, LOGS_DIRECTORY, fileName)
+	path := filepath.Join(found.Game, config.LOGS_DIRECTORY, fileName)
 	// A log kept open inside the installation would hinder uninstallation.
 	if utility.TemporaryLog {
 		path = filepath.Join(os.TempDir(), "tai-" + utility.Command + LOG_FILE_EXTENSION)
@@ -72,7 +73,7 @@ func removeOldLogs(installation Installation, utility Utility) ([]string, error)
 	found := []string{}
 	removed := []string{}
 
-	path := filepath.Join(installation.Game, LOGS_DIRECTORY)
+	path := filepath.Join(installation.Game, config.LOGS_DIRECTORY)
 	f := os.DirFS(path)
 	err := fs.WalkDir(f, ".", func(_ string, entry fs.DirEntry, err error) error {
 		if err != nil {

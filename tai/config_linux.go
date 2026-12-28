@@ -1,6 +1,7 @@
 package main
 
-const CLI_NAME = "tai-cli"
+import "wilderzone.org/tai/internal/config"
+
 const PLAY_NAME = "play"
 const UNINSTALL_NAME = "uninstall"
 const UPDATE_NAME = "update"
@@ -31,7 +32,7 @@ var INSTALLATION_UTILITIES = Asset{
 	Source:      "/installer/Installer-linux-amd64.zip",
 	Destination: "/Installer",
 	Files: []File{
-		{File: CLI_NAME},
+		{File: config.CLI_NAME},
 		{File: PLAY_NAME},
 		{File: UNINSTALL_NAME},
 		{File: UPDATE_NAME},
@@ -56,7 +57,7 @@ var COMPATIBILITY_RUNTIME = Asset{
 	Name:         "Compatibility Layer",
 	Type:         "prerequisite",
 	Source:       "/runtime/Runtime.tar.gz",
-	Destination:  "/" + RUNTIME_DIRECTORY,
+	Destination:  "/" + config.RUNTIME_DIRECTORY,
 	PackedSize:   533499712,
 	Files: []File{
 		{File: "umu/umu-run"},

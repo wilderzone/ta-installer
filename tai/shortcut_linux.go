@@ -9,6 +9,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/installation"
 )
 
 const ICON_FILE = "icon.png"
@@ -51,9 +54,9 @@ type installationUtility struct {
 	comment  string
 }
 
-var VERIFY_UTILITY = installationUtility{VERIFY_NAME, VERIFY_SHORTCUT_NAME, "Verify " + PRODUCT_NAME, "Verify Files", "Check the game's files, and repair any that are damaged."}
-var UPDATE_UTILITY = installationUtility{UPDATE_NAME, UPDATE_SHORTCUT_NAME, "Update " + PRODUCT_NAME, "Check for Updates", "Update the game to the latest version."}
-var UNINSTALL_UTILITY = installationUtility{UNINSTALL_NAME, UNINSTALL_SHORTCUT_NAME, "Uninstall " + PRODUCT_NAME, "Uninstall", "Remove " + PRODUCT_NAME + " and its compatibility layer."}
+var VERIFY_UTILITY = installationUtility{VERIFY_NAME, VERIFY_SHORTCUT_NAME, "Verify " + config.PRODUCT_NAME, "Verify Files", "Check the game's files, and repair any that are damaged."}
+var UPDATE_UTILITY = installationUtility{UPDATE_NAME, UPDATE_SHORTCUT_NAME, "Update " + config.PRODUCT_NAME, "Check for Updates", "Update the game to the latest version."}
+var UNINSTALL_UTILITY = installationUtility{UNINSTALL_NAME, UNINSTALL_SHORTCUT_NAME, "Uninstall " + config.PRODUCT_NAME, "Uninstall", "Remove " + config.PRODUCT_NAME + " and its compatibility layer."}
 
 // UTILITY_ACTIONS are the installation utilities that the game's entry offers as actions.
 var UTILITY_ACTIONS = []installationUtility{VERIFY_UTILITY, UPDATE_UTILITY, UNINSTALL_UTILITY}
@@ -255,14 +258,14 @@ func installIcon(root string, data string, file string, name string) string {
 		return ""
 	}
 	// Only the header is read, so the size of the image doesn't matter here.
-	config, err := png.DecodeConfig(opened)
+	header, err := png.DecodeConfig(opened)
 	opened.Close()
 	if err != nil {
 		return ""
 	}
 
 	removeInstalledIcon(data, name)
-	target := filepath.Join(data, "icons", "hicolor", iconSizeDirectory(config.Width, config.Height), "apps", name + ".png")
+	target := filepath.Join(data, "icons", "hicolor", iconSizeDirectory(header.Width, header.Height), "apps", name + ".png")
 	if err := os.MkdirAll(filepath.Dir(target), os.FileMode(0755)); err != nil {
 		return ""
 	}
@@ -289,16 +292,16 @@ func refreshDesktopDatabase() {
 func gameEntry(root string, icon string) desktopEntry {
 	launcher := filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, PLAY_NAME)
 	return desktopEntry{
-		Name:       PRODUCT_NAME,
+		Name:       config.PRODUCT_NAME,
 		Comment:    SHORTCUT_DESCRIPTION,
 		Exec:       quoteExecArgument(launcher),
 		Icon:       icon,
-		Path:       filepath.Join(root, "Binaries", "Win32"),
+		Path:       installation.BinariesDirectory(root),
 		Categories: "Game;ActionGame;",
 		Terminal:   false,
 		// Ties the game's window to this entry, so the taskbar shows its icon and name
 		// rather than a generic Wine one.
-		WMClass:    GAME_BINARY_NAME,
+		WMClass:    config.GAME_BINARY_NAME,
 		Actions:    utilityActions(root),
 	}
 }
@@ -308,7 +311,7 @@ func gameEntry(root string, icon string) desktopEntry {
 // play utility chooses the server itself.
 func pugEntry(root string, icon string) desktopEntry {
 	entry := gameEntry(root, icon)
-	entry.Name = PRODUCT_NAME + " PUGs"
+	entry.Name = config.PRODUCT_NAME + " PUGs"
 	entry.Exec += " " + quoteExecArgument("-hostx=" + LOGIN_SERVER_PUG)
 	return entry
 }

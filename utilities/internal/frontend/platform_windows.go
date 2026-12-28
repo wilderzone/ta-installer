@@ -8,8 +8,6 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-const CLI_NAME = "tai-cli.exe"
-
 // CREATE_NO_WINDOW starts the CLI without a console window. The utilities have no console of
 // their own, so Windows would otherwise open a fresh one for it.
 const CREATE_NO_WINDOW = 0x08000000

@@ -10,31 +10,20 @@ import (
 	"path/filepath"
 
 	"wilderzone.org/tai/internal/assets"
+	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/installation"
 )
 
 // Read the content of the local manifest file.
 func readManifest(logger *Logger, root string) (Manifest, error) {
-	manifest := Manifest{}
-	source := filepath.Join(root, assets.MANIFEST_NAME)
-	logger.log(READING_LOCAL_MANIFEST, source)
-	file, err := os.OpenFile(source, os.O_RDONLY, os.FileMode(0777))
-	if err != nil {
-		return manifest, fmt.Errorf("open manifest %s: %w", source, err)
-	}
-	defer file.Close()
-
-	err = json.NewDecoder(file).Decode(&manifest)
-	if err != nil {
-		return manifest, fmt.Errorf("decode manifest %s: %w", source, err)
-	}
-
-	return manifest, nil
+	logger.log(READING_LOCAL_MANIFEST, filepath.Join(root, config.MANIFEST_NAME))
+	return installation.ReadManifest(root)
 }
 
 // Retrieve a manifest file from the given repo URL.
 func getManifest(ctx context.Context, logger *Logger, repo string) (Manifest, error) {
 	manifest := Manifest{}
-	source, err := url.JoinPath(repo, assets.MANIFEST_NAME)
+	source, err := url.JoinPath(repo, config.MANIFEST_NAME)
 	if err != nil {
 		return manifest, fmt.Errorf("build manifest URL: %w", err)
 	}
@@ -135,7 +124,7 @@ func GenerateManifestFile(logger *Logger, arguments arguments) error {
 	if err != nil {
 		return userErrorf(err, "The asset files in %s have a dependency problem: %s", arguments.path, err.Error())
 	}
-	path := filepath.Join(arguments.path, assets.MANIFEST_NAME)
+	path := filepath.Join(arguments.path, config.MANIFEST_NAME)
 	file, err := os.Create(path)
 	if err != nil {
 		return userErrorf(err, "Couldn't create the manifest file at %s.", path)
@@ -182,23 +171,4 @@ func getPublishedAsset(ctx context.Context, repo string, checksums string, templ
 	asset.Source = template.Source
 	asset.Destination = template.Destination
 	return asset, nil
-}
-
-// Save a manifest file to disk.
-func storeManifest(manifest Manifest, root string) (Manifest, error) {
-	destination := filepath.Join(root, assets.MANIFEST_NAME)
-	file, err := os.Create(destination)
-	if err != nil {
-		return manifest, fmt.Errorf("create manifest %s: %w", destination, err)
-	}
-	defer file.Close()
-
-	encoder := json.NewEncoder(file)
-	encoder.SetIndent("", "\t")
-	err = encoder.Encode(manifest)
-	if err != nil {
-		return manifest, fmt.Errorf("encode manifest %s: %w", destination, err)
-	}
-
-	return manifest, nil
 }

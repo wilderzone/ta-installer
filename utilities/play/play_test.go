@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"wilderzone.org/tai/internal/config"
 )
 
 func TestUnrecognisedArgumentsAreIgnored(t *testing.T) {
@@ -66,7 +68,7 @@ func TestOpenLogStartsANewLogForEachRun(t *testing.T) {
 	// Each run's log is kept apart from the others, and named for when the run started, so a
 	// problem can still be found once the game has been launched again.
 	game := t.TempDir()
-	logs := filepath.Join(game, LOGS_DIRECTORY)
+	logs := filepath.Join(game, config.LOGS_DIRECTORY)
 	err := os.MkdirAll(logs, os.FileMode(0755))
 	if err != nil {
 		t.Fatalf("create the logs directory: %v", err)
@@ -143,7 +145,7 @@ func TestOpenLogSurvivesAnUnwritableInstallation(t *testing.T) {
 // returns where it is.
 func installationWithLogs(t *testing.T, files ...string) string {
 	game := t.TempDir()
-	logs := filepath.Join(game, LOGS_DIRECTORY)
+	logs := filepath.Join(game, config.LOGS_DIRECTORY)
 	err := os.MkdirAll(logs, os.FileMode(0755))
 	if err != nil {
 		t.Fatalf("create the logs directory: %v", err)
@@ -159,7 +161,7 @@ func installationWithLogs(t *testing.T, files ...string) string {
 
 // remainingLogs returns the names of the files left in an installation's logs directory.
 func remainingLogs(t *testing.T, game string) []string {
-	entries, err := os.ReadDir(filepath.Join(game, LOGS_DIRECTORY))
+	entries, err := os.ReadDir(filepath.Join(game, config.LOGS_DIRECTORY))
 	if err != nil {
 		t.Fatalf("read the logs directory: %v", err)
 	}

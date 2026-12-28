@@ -3,14 +3,10 @@ package main
 // The official CDN. This is a variable so that tests can overwrite it.
 var DEFAULT_REPO = "https://cdn.wilderzone.org/ta/game"
 
-const GAME_BINARY_NAME = "TribesAscend.exe"
-const LOGIN_SERVER_COMMUNITY = "ta.kfk4ever.com"
 const LOGIN_SERVER_PUG = "ta.dodgesdomain.com"
-const PRODUCT_NAME = "Tribes: Ascend"
 const SHORTCUT_DESCRIPTION = "Play Tribes: Ascend"
 const SHORTCUT_DIRECTORY = "Tribes Ascend"
 const INSTALLATION_UTILITIES_DIRECTORY = "Installer"
-const LOGS_DIRECTORY = "Logs"
 const TEMP_DIRECTORY = "Temp"
 const UNINSTALLER_ABOUT_LINK = "https://wilderzone.org/docs/ta-installer"
 const UNINSTALLER_HELP_LINK = "https://wilderzone.org/docs/ta-installer"

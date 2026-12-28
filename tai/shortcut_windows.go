@@ -11,6 +11,8 @@ import (
 	"strings"
 
 	"github.com/jxeng/shortcut"
+	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/installation"
 )
 
 // createShortcut creates a single shortcut, pinning the goroutine to its OS thread for the
@@ -116,8 +118,8 @@ func createGameShortcuts(directory string, game shortcut.Shortcut, pugs shortcut
 // They run the play utility rather than the game directly, so that a shortcut written by an
 // older installation keeps working if the game's launch mechanism is ever changed.
 func createShortcuts(logger *Logger, root string, includeDesktopShortcuts bool) error {
-	cwd := filepath.Join(root, "Binaries", "Win32")
-	gameIcon := fmt.Sprintf("%s,0", filepath.Join(cwd, GAME_BINARY_NAME))
+	cwd := installation.BinariesDirectory(root)
+	gameIcon := fmt.Sprintf("%s,0", filepath.Join(cwd, config.GAME_BINARY_NAME))
 	icon := bundledIcon(root, ICON_FILE, gameIcon)
 	launcher := filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, PLAY_NAME)
 

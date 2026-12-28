@@ -6,18 +6,19 @@ import (
 	"path/filepath"
 
 	"github.com/ncruces/zenity"
+	"wilderzone.org/tai/internal/config"
 	"wilderzone.org/tai/utilities/internal/frontend"
 )
 
-const TITLE = "Uninstall " + frontend.PRODUCT_NAME
+const TITLE = "Uninstall " + config.PRODUCT_NAME
 
 func main() {
 	os.Exit(frontend.Run(frontend.Utility{
 		Command:      "uninstall",
 		Title:        TITLE,
 		Running:      "Uninstalling...",
-		Success:      frontend.PRODUCT_NAME + " has been uninstalled.",
-		Failure:      "Couldn't uninstall " + frontend.PRODUCT_NAME + ".",
+		Success:      config.PRODUCT_NAME + " has been uninstalled.",
+		Failure:      "Couldn't uninstall " + config.PRODUCT_NAME + ".",
 		TemporaryLog: true,
 		Confirm:      confirm,
 		Complete:     removeLeftovers,
@@ -36,16 +37,16 @@ func confirm(found frontend.Installation) ([]string, bool) {
 
 	switch status {
 		case frontend.CHECK_NOT_FOUND:
-			_ = zenity.Info(fmt.Sprintf("%s isn't installed at %s.", frontend.PRODUCT_NAME, found.Game), zenity.Title(TITLE))
+			_ = zenity.Info(fmt.Sprintf("%s isn't installed at %s.", config.PRODUCT_NAME, found.Game), zenity.Title(TITLE))
 			return nil, false
 
 		case frontend.CHECK_UNREADABLE:
-			heading := fmt.Sprintf("%s's files couldn't be identified.", frontend.PRODUCT_NAME)
+			heading := fmt.Sprintf("%s's files couldn't be identified.", config.PRODUCT_NAME)
 			text := fmt.Sprintf("Uninstalling anyway will permanently delete this folder and everything in it, including any files that weren't installed with the game:\n\n%s", found.Game)
 			return ask(heading, text, zenity.WarningIcon)
 	}
 
-	heading := fmt.Sprintf("Are you sure you want to uninstall %s?", frontend.PRODUCT_NAME)
+	heading := fmt.Sprintf("Are you sure you want to uninstall %s?", config.PRODUCT_NAME)
 	text := fmt.Sprintf("This will permanently delete this folder and everything in it:\n\n%s", found.Game)
 	return ask(heading, text, zenity.QuestionIcon)
 }

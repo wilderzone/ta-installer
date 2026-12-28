@@ -11,17 +11,17 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/installation"
 )
 
 // The address of the Community login server (18.197.240.229).
 const DEFAULT_LOGIN_SERVER = "ta.kfk4ever.com"
-const MANIFEST = "manifest.json"
-const LOGS_DIRECTORY = "Logs"
 const LAUNCHER_LOG_NAME = "launch"
 const LAUNCHER_LOG_EXTENSION = "txt"
 const LAUNCHER_LOG_TIMESTAMP_FORMAT = "2006.01.02-15.04.05"
 const MAX_LOG_FILE_COUNT = 3
-const GAME_BINARY_NAME = "TribesAscend.exe"
 
 type arguments struct {
 	prepare bool
@@ -40,7 +40,7 @@ func run() int {
 		return fail(io.Discard, err)
 	}
 
-	game, err := gameDirectory()
+	game, _, err := installation.Locate()
 	if err != nil {
 		return fail(io.Discard, err)
 	}
@@ -144,7 +144,7 @@ func playGame(game string, loginServer string, log io.Writer) error {
 func openLog(game string) (io.Writer, func()) {
 	timestamp := time.Now().Format(LAUNCHER_LOG_TIMESTAMP_FORMAT)
 	fileName := fmt.Sprintf("%s-%s.%s", LAUNCHER_LOG_NAME, timestamp, LAUNCHER_LOG_EXTENSION)
-	path := filepath.Join(game, LOGS_DIRECTORY, fileName)
+	path := filepath.Join(game, config.LOGS_DIRECTORY, fileName)
 	if os.MkdirAll(filepath.Dir(path), os.FileMode(0755)) != nil {
 		return io.Discard, func() {}
 	}
@@ -163,7 +163,7 @@ func removeOldLogs(game string) ([]string, error) {
 	found := []string{}
 	removed := []string{}
 
-	path := filepath.Join(game, LOGS_DIRECTORY)
+	path := filepath.Join(game, config.LOGS_DIRECTORY)
 	f := os.DirFS(path)
 	err := fs.WalkDir(f, ".", func(_ string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -203,29 +203,6 @@ func isLogFile(name string) bool {
 	timestamp, suffixed := strings.CutSuffix(timestamp, "." + LAUNCHER_LOG_EXTENSION)
 	_, err := time.Parse(LAUNCHER_LOG_TIMESTAMP_FORMAT, timestamp)
 	return prefixed && suffixed && err == nil
-}
-
-// gameDirectory returns the installation this executable was installed into, confirmed by
-// the manifest sitting at its root.
-func gameDirectory() (string, error) {
-	executable, err := os.Executable()
-	if err != nil {
-		return "", err
-	}
-	resolved, err := filepath.EvalSymlinks(executable)
-	if err != nil {
-		return "", err
-	}
-
-	// The game's root is the parent of this utilities directory.
-	directory := filepath.Dir(resolved)
-	game := filepath.Dir(directory)
-	_, err = os.Stat(filepath.Join(game, MANIFEST))
-	if err != nil {
-		return "", fmt.Errorf("no installation found at %s: %w", game, err)
-	}
-
-	return game, nil
 }
 
 // gameArguments returns the argv the game is always started with.

@@ -4,17 +4,19 @@ import (
 	"context"
 	"fmt"
 	"strings"
+
+	"wilderzone.org/tai/internal/config"
 )
 
 // UPDATE is the update utility. It's defined here because play also checks for updates before it starts the game.
 var UPDATE = Utility{
 	Command:     "update",
-	Title:       "Update " + PRODUCT_NAME,
+	Title:       "Update " + config.PRODUCT_NAME,
 	Running:     "Checking for updates...",
-	Success:     PRODUCT_NAME + " has been updated.",
-	Failure:     "Couldn't update " + PRODUCT_NAME + ".",
+	Success:     config.PRODUCT_NAME + " has been updated.",
+	Failure:     "Couldn't update " + config.PRODUCT_NAME + ".",
 	Conclusions: map[string]string{
-		"INSTALL_UP_TO_DATE": PRODUCT_NAME + " is already up to date.",
+		"INSTALL_UP_TO_DATE": config.PRODUCT_NAME + " is already up to date.",
 	},
 }
 

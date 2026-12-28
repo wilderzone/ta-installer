@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/ncruces/zenity"
+	"wilderzone.org/tai/internal/config"
 	"wilderzone.org/tai/utilities/internal/frontend"
 )
 
@@ -41,7 +42,7 @@ func offerUpdate(log io.Writer) bool {
 		return true
 	}
 
-	err = zenity.Question(update + "\n\nWould you like to update " + frontend.PRODUCT_NAME + " before playing?",
+	err = zenity.Question(update + "\n\nWould you like to update " + config.PRODUCT_NAME + " before playing?",
 		zenity.Title(frontend.UPDATE.Title),
 		zenity.OKLabel("Update"),
 		zenity.CancelLabel("Play Now"),

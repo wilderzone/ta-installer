@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"wilderzone.org/tai/internal/config"
 )
 
 // removeSettings removes the folder the game keeps its settings and logs in. The game creates
@@ -14,7 +16,7 @@ import (
 func removeSettings(logger *Logger) {
 	directory, err := settingsDirectory()
 	if err != nil {
-		logger.log(SETTINGS_REMOVE_FAILURE, filepath.Join("Documents", SETTINGS_DIRECTORY))
+		logger.log(SETTINGS_REMOVE_FAILURE, filepath.Join("Documents", config.SETTINGS_DIRECTORY))
 		logger.detail("find the settings", err)
 		return
 	}
@@ -36,5 +38,5 @@ func settingsDirectory() (string, error) {
 	if !filepath.IsAbs(documents) {
 		return "", fmt.Errorf("the Documents folder's location %q isn't an absolute path", documents)
 	}
-	return filepath.Join(documents, SETTINGS_DIRECTORY), nil
+	return filepath.Join(documents, config.SETTINGS_DIRECTORY), nil
 }

@@ -8,8 +8,6 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-const CLI_NAME = "tai-cli"
-
 // TERMINALS are the terminal emulators a utility can reopen itself in, in order of preference,
 // each with the arguments that come before the command it should run.
 //

@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"golang.org/x/sys/windows/registry"
+	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/installation"
 )
 
 // addUninstallerToRegistry creates a registry entry for TA under the Windows "Uninstall" key.
@@ -20,13 +22,13 @@ func addUninstallerToRegistry(root string, refreshInstallDate bool) error {
 	}
 	defer key.Close()
 
-	executable := filepath.Join(root, "Binaries", "Win32", GAME_BINARY_NAME)
+	executable := filepath.Join(installation.BinariesDirectory(root), config.GAME_BINARY_NAME)
 	err = key.SetStringValue("DisplayIcon", bundledIcon(root, ICON_FILE, executable))
 	if err != nil {
 		return err
 	}
 
-	err = key.SetStringValue("DisplayName", PRODUCT_NAME)
+	err = key.SetStringValue("DisplayName", config.PRODUCT_NAME)
 	if err != nil {
 		return err
 	}

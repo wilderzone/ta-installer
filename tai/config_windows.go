@@ -1,13 +1,11 @@
 package main
 
-const CLI_NAME = "tai-cli.exe"
+import "wilderzone.org/tai/internal/config"
+
 const PLAY_NAME = "play.exe"
 const SHORTCUT_NAME_MAIN = "Tribes Ascend.lnk"
 const SHORTCUT_NAME_PUG = "Tribes Ascend PUGs.lnk"
 const UNINSTALL_SHORTCUT_NAME = "Uninstall.lnk"
-
-// Where the game keeps its settings and logs, relative to the user's Documents folder.
-const SETTINGS_DIRECTORY = `My Games\Tribes Ascend`
 
 // The AppUserModelIDs of the game's shortcuts, one for each login server. The play utility
 // starts the game with the ID of the shortcut it was started from, which ties the game's
@@ -36,7 +34,7 @@ var INSTALLATION_UTILITIES = Asset{
 	Source:      "/installer/Installer-windows-amd64.zip",
 	Destination: "/Installer",
 	Files: []File{
-		{File: CLI_NAME},
+		{File: config.CLI_NAME},
 		{File: PLAY_NAME},
 		{File: "uninstall.exe"},
 		{File: "update.exe"},

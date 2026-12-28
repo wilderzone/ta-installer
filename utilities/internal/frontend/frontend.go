@@ -12,10 +12,10 @@ import (
 	"path/filepath"
 
 	"github.com/ncruces/zenity"
+	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/installation"
 )
 
-const PRODUCT_NAME = "Tribes: Ascend"
-const MANIFEST = "manifest.json"
 const REOPENED_FLAG = "reopened"
 
 // Utility describes one of the installation utilities: the CLI subcommand it runs, and the words its dialogs use.
@@ -79,7 +79,7 @@ func Run(utility Utility) int {
 
 	found, err := Locate()
 	if err != nil {
-		message := fmt.Sprintf("Couldn't find the %s installation that this utility belongs to.\n\n%s", PRODUCT_NAME, err.Error())
+		message := fmt.Sprintf("Couldn't find the %s installation that this utility belongs to.\n\n%s", config.PRODUCT_NAME, err.Error())
 		return fail(utility, dialogs && !silent, message)
 	}
 
@@ -120,32 +120,18 @@ func fail(utility Utility, dialog bool, message string) int {
 	return 1
 }
 
-// Locate finds the installation this executable was installed into, confirmed by the manifest
-// at its root, and the CLI that sits beside this executable.
+// Locate finds the installation this executable was installed into, and the CLI that sits
+// beside this executable.
 func Locate() (Installation, error) {
-	executable, err := os.Executable()
-	if err != nil {
-		return Installation{}, err
-	}
-	resolved, err := filepath.EvalSymlinks(executable)
+	game, utilities, err := installation.Locate()
 	if err != nil {
 		return Installation{}, err
 	}
 
-	// The game's root is the parent of this utilities directory.
-	directory := filepath.Dir(resolved)
-	found := Installation{
-		Game: filepath.Dir(directory),
-		CLI:  filepath.Join(directory, CLI_NAME),
-	}
-
-	_, err = os.Stat(filepath.Join(found.Game, MANIFEST))
-	if err != nil {
-		return Installation{}, fmt.Errorf("no installation found at %s: %w", found.Game, err)
-	}
+	found := Installation{Game: game, CLI: filepath.Join(utilities, config.CLI_NAME)}
 	_, err = os.Stat(found.CLI)
 	if err != nil {
-		return Installation{}, fmt.Errorf("the installation at %s is missing %s: %w", found.Game, CLI_NAME, err)
+		return Installation{}, fmt.Errorf("the installation at %s is missing %s: %w", found.Game, config.CLI_NAME, err)
 	}
 
 	return found, nil

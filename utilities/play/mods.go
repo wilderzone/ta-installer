@@ -3,13 +3,15 @@ package main
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+
+	"wilderzone.org/tai/internal/assets"
+	"wilderzone.org/tai/internal/installation"
 )
 
 // TAMODS_ASSET is the name of the manifest asset that installs TAMods.
@@ -32,27 +34,6 @@ var STAND_IN_DLLS = []string{
 	"FonixTtsDtSimpleUs.dll",
 }
 
-// installedManifest is the part of the installation's manifest that play reads.
-type installedManifest struct {
-	Assets []manifestAsset `json:"assets"`
-}
-
-type manifestAsset struct {
-	Name        string         `json:"name"`
-	Destination string         `json:"destination"`
-	Files       []manifestFile `json:"files"`
-}
-
-type manifestFile struct {
-	Checksum string `json:"checksum"`
-	File     string `json:"file"`
-}
-
-// binariesDirectory returns the directory the game's executable and its DLLs are in.
-func binariesDirectory(game string) string {
-	return filepath.Join(game, "Binaries", "Win32")
-}
-
 // applyMods has TAMods stand in for the game's DLLs if it's installed, before the game starts,
 // and copies its configuration to where TAMods looks for it.
 //
@@ -68,7 +49,7 @@ func applyMods(game string, log io.Writer) {
 		return
 	}
 
-	manifest, err := readInstalledManifest(game)
+	manifest, err := installation.ReadManifest(game)
 	if err != nil {
 		fmt.Fprintf(log, "Couldn't apply TAMods: %s\n", err.Error())
 		return
@@ -111,23 +92,9 @@ func removeMods(game string, log io.Writer) {
 	}
 }
 
-// readInstalledManifest reads the installation's manifest.
-func readInstalledManifest(game string) (installedManifest, error) {
-	manifest := installedManifest{}
-	contents, err := os.ReadFile(filepath.Join(game, MANIFEST))
-	if err != nil {
-		return manifest, fmt.Errorf("read the manifest: %w", err)
-	}
-	err = json.Unmarshal(contents, &manifest)
-	if err != nil {
-		return manifest, fmt.Errorf("read the manifest: %w", err)
-	}
-	return manifest, nil
-}
-
 // tamodsDLL returns where the installation's TAMods DLL is, along with the checksum the
 // manifest has for it. The path is empty if TAMods isn't installed.
-func tamodsDLL(game string, manifest installedManifest) (string, string, error) {
+func tamodsDLL(game string, manifest assets.Manifest) (string, string, error) {
 	for _, asset := range manifest.Assets {
 		if asset.Name != TAMODS_ASSET {
 			continue
@@ -152,7 +119,7 @@ func standIn(game string, tamods string, checksum string) error {
 	}
 
 	for _, name := range STAND_IN_DLLS {
-		path := filepath.Join(binariesDirectory(game), name)
+		path := filepath.Join(installation.BinariesDirectory(game), name)
 		_, err := os.Stat(path)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
@@ -178,7 +145,7 @@ func standIn(game string, tamods string, checksum string) error {
 func restoreOriginals(game string) error {
 	failures := []error{}
 	for _, name := range STAND_IN_DLLS {
-		path := filepath.Join(binariesDirectory(game), name)
+		path := filepath.Join(installation.BinariesDirectory(game), name)
 		original := path + ORIGINAL_SUFFIX
 		_, err := os.Stat(original)
 		if errors.Is(err, fs.ErrNotExist) {
