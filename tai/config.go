@@ -1,6 +1,6 @@
 package main
 
-// The official CDN. This is only a variable so that the tests can stand in for it.
+// The official CDN. This is a variable so that tests can overwrite it.
 var DEFAULT_REPO = "https://cdn.wilderzone.org/ta/game"
 
 const GAME_BINARY_NAME = "TribesAscend.exe"

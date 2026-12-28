@@ -20,7 +20,7 @@ const UNINSTALL_ICON_FILE = "uninstall.ico"
 const SHORTCUTS_FAILURE_HINT = "You may need to re-run the installer with admin permissions to create shortcuts."
 const UTILITIES_FAILURE_HINT = "Uninstalling the game via the Windows Settings menu or Control Panel may not be possible."
 
-// This is only a variable so that the tests can leave the real entry alone.
+// This is a variable so that tests can leave the real entry alone.
 var UNINSTALLER_REGISTRY_PATH = `SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Tribes Ascend`
 
 // The location of the utilities' checksums, relative to the repository. Fetched at verify

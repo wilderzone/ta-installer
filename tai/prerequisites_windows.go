@@ -10,7 +10,7 @@ import (
 
 // directXInstalled reports whether the part of DirectX 9 that the game needs is installed.
 //
-// This is only a variable so that the tests never set off a real DirectX installation.
+// This is a variable so that tests never set off a real DirectX installation.
 var directXInstalled = func() bool {
 	// Note that the Windows directory must be joined from a rooted path:
 	// filepath.Join("C:", ...) yields the drive-relative "C:Windows", which never resolves.
