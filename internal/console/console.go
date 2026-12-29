@@ -135,16 +135,13 @@ func (c *Console) Detail(context string, err error) {
 func (c *Console) Fail(err error) {
 	c.stopSpinner()
 
+	var userError *UserError
 	if c.machine {
 		// Structured error line on stderr, so it never corrupts stdout data.
 		line := protocol.ERROR
 		line.Message = err.Error()
 		json.NewEncoder(os.Stderr).Encode(line)
-		return
-	}
-
-	var userError *UserError
-	if errors.As(err, &userError) {
+	} else if errors.As(err, &userError) {
 		c.error(c.errorColour(userError.Message, RED))
 	} else {
 		c.error(c.errorColour("Something went wrong: ", RED) + err.Error())

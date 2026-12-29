@@ -154,6 +154,15 @@ func TestVerifyDoesntPassWhenARepairIsDeclined(t *testing.T) {
 	}
 }
 
+func TestVerifyDoesntPassWhenTheUtilitiesCantBeRepaired(t *testing.T) {
+	s := newSandbox(t)
+	s.repo.publish(1, CORE)
+	s.tai("install", "-y").expect(0, "INSTALL_SUCCESS")
+	s.write(PACKAGED_FILES[0], "damaged")
+	s.cdn.host(config.INSTALLATION_UTILITIES.Source, []byte("nonsense"))
+	s.tai("verify", "-y").expect(1, "UTILITIES_DAMAGED", "ERROR")
+}
+
 func TestUninstall(t *testing.T) {
 	s := newSandbox(t)
 	s.repo.publish(1, CORE)

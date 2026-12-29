@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -43,8 +44,8 @@ func installationUtilitiesAreMissing(arguments arguments) bool {
 
 // verifyUtilities checks the installed utilities (tai-cli.exe and friends) against the checksums
 // published on the official CDN, and repairs them if the user agrees. It only returns an error if
-// the repair was declined: the game files have already been verified by the time it runs, so a
-// missing network or a repair problem is reported and swallowed rather than failing verify.
+// they're left damaged: the game files have already been verified by the time it runs, so a
+// missing network is reported and swallowed rather than failing verify.
 func verifyUtilities(ctx context.Context, console *Console, arguments arguments, manifest Manifest) error {
 	// The checksums live on the CDN, not in this binary, so this needs the network. If it's
 	// unavailable, the game files have still been verified - don't fail over it.
@@ -71,7 +72,10 @@ func verifyUtilities(ctx context.Context, console *Console, arguments arguments,
 	if !proceed {
 		return userErrorf(nil, "The installation utilities weren't repaired. Run `verify` again to repair them.")
 	}
-	repairUtilities(ctx, console, arguments.path, damaged, manifest)
+	err = repairUtilities(ctx, console, arguments.path, damaged, manifest)
+	if err != nil {
+		return userErrorf(err, "The installation utilities couldn't be repaired. Run `verify` again to retry.")
+	}
 	return nil
 }
 
@@ -80,25 +84,17 @@ func verifyUtilities(ctx context.Context, console *Console, arguments arguments,
 // overwritten in place, so those are handed to a batch script that replaces them once this
 // process exits. When TAI runs from elsewhere (such as the GUI's temp copy) nothing under
 // the Installer directory is locked and every file is replaced directly.
-func repairUtilities(ctx context.Context, console *Console, root string, damaged []FileResult, manifest Manifest) {
+func repairUtilities(ctx context.Context, console *Console, root string, damaged []FileResult, manifest Manifest) error {
 	// Download a fresh package into a staging directory. Nothing there is locked, so it
 	// always unpacks cleanly to staging/Installer.
 	staging, err := os.MkdirTemp("", "tai-utilities-*")
 	if err != nil {
-		console.Log(protocol.UTILITIES_FAILURE)
-		console.Detail("stage utilities repair", err)
-		return
+		return fmt.Errorf("create staging directory: %w", err)
 	}
 	err = download(ctx, config.DEFAULT_REPO, staging, config.INSTALLATION_UTILITIES, nil)
 	if err != nil {
 		_ = os.RemoveAll(staging)
-		// A cancelled run reports the interruption itself; nothing has been touched yet.
-		if ctx.Err() != nil {
-			return
-		}
-		console.Log(protocol.UTILITIES_FAILURE)
-		console.Detail("download utilities for repair", err)
-		return
+		return err
 	}
 
 	source := filepath.Join(staging, config.INSTALLATION_UTILITIES_DIRECTORY)
@@ -128,4 +124,5 @@ func repairUtilities(ctx context.Context, console *Console, root string, damaged
 	} else {
 		_ = os.RemoveAll(staging)
 	}
+	return nil
 }
