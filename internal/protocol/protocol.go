@@ -68,11 +68,11 @@ var (
 	RUNTIME_DAMAGED           = Line{Type: "RUNTIME_DAMAGED", Message: "The compatibility layer is damaged:"}
 	RUNTIME_DOWNLOADING       = Line{Type: "RUNTIME_DOWNLOADING", Message: "Downloading the compatibility layer..."}
 	RUNTIME_DRIVERS_HINT      = Line{Type: "RUNTIME_DRIVERS_HINT", Message: fmt.Sprintf("%s is a 32-bit program, so it needs 32-bit drivers for your graphics card. Install them with:", config.PRODUCT_NAME)}
-	RUNTIME_MISSING           = Line{Type: "RUNTIME_MISSING", Message: "The compatibility layer is missing. Run \"install\" or \"verify\" to restore it."}
+	RUNTIME_MISSING           = Line{Type: "RUNTIME_MISSING", Message: "The compatibility layer is missing."}
 	RUNTIME_PREPARE_FAILED    = Line{Type: "RUNTIME_PREPARE_FAILED", Message: "Couldn't prepare the compatibility layer. It will be prepared the first time the game is started."}
 	RUNTIME_PREPARING         = Line{Type: "RUNTIME_PREPARING", Message: "Preparing the compatibility layer..."}
 	RUNTIME_READY             = Line{Type: "RUNTIME_READY", Message: "Compatibility layer ready."}
-	RUNTIME_REPAIRED          = Line{Type: "RUNTIME_REPAIRED", Message: "Replaced the compatibility layer."}
+	RUNTIME_REPAIRED          = Line{Type: "RUNTIME_REPAIRED", Message: "Restored the compatibility layer."}
 	RUNTIME_VERIFIED          = Line{Type: "RUNTIME_VERIFIED", Message: "Compatibility layer verified."}
 	SETTINGS_REMOVE_FAILURE   = Line{Type: "SETTINGS_REMOVE_FAILURE", Message: "Failed to remove the game's settings. You may need to delete this folder manually:"}
 	SHORTCUTS_FAILURE         = Line{Type: "SHORTCUTS_FAILURE", Message: "Failed to create shortcuts. " + config.SHORTCUTS_FAILURE_HINT}

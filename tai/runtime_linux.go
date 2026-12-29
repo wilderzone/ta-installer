@@ -62,54 +62,52 @@ func downloadRuntime(ctx context.Context, console *Console, root string) error {
 }
 
 // verifyRuntime checks the installed runtime against the checksums published on the official
-// CDN, and replaces it if the user agrees. Like verifyUtilities, it only returns an error if
-// the repair was declined: the game files have already been verified by the time it runs, so
-// a missing network is reported and swallowed rather than failing the whole command.
+// CDN, and replaces it if it's missing or damaged and the user agrees. The game can't start
+// without it, so it's an error if it isn't replaced. Being unable to check it isn't an error.
 func verifyRuntime(ctx context.Context, console *Console, arguments arguments) error {
 	if runtimeIsMissing(arguments.path) {
 		console.Log(protocol.RUNTIME_MISSING)
-		return nil
-	}
-
-	asset, err := getPublishedAsset(ctx, config.DEFAULT_REPO, config.RUNTIME_CHECKSUMS_SOURCE, config.COMPATIBILITY_RUNTIME)
-	if err != nil {
-		// A cancelled run reports the interruption itself; this wasn't skipped.
-		if ctx.Err() == nil {
-			console.Log(protocol.RUNTIME_CHECK_SKIPPED, err.Error())
+	} else {
+		asset, err := getPublishedAsset(ctx, config.DEFAULT_REPO, config.RUNTIME_CHECKSUMS_SOURCE, config.COMPATIBILITY_RUNTIME)
+		if err != nil {
+			// A cancelled run reports the interruption itself; this wasn't skipped.
+			if ctx.Err() == nil {
+				console.Log(protocol.RUNTIME_CHECK_SKIPPED, err.Error())
+			}
+			return nil
 		}
-		return nil
-	}
 
-	damaged := assets.VerifyAsset(ctx, arguments.path, asset)
-	if ctx.Err() != nil {
-		return nil
+		damaged := assets.VerifyAsset(ctx, arguments.path, asset)
+		if ctx.Err() != nil {
+			return nil
+		}
+		if len(damaged) == 0 {
+			console.Log(protocol.RUNTIME_VERIFIED)
+			return nil
+		}
+		console.Log(protocol.RUNTIME_DAMAGED, assets.Describe(damaged))
 	}
-	if len(damaged) == 0 {
-		console.Log(protocol.RUNTIME_VERIFIED)
-		return nil
-	}
-	console.Log(protocol.RUNTIME_DAMAGED, assets.Describe(damaged))
 
 	proceed := arguments.yes || console.Prompt(protocol.PROMPT_PROCEED)
 	if !proceed {
 		return userErrorf(nil, "The compatibility layer wasn't repaired. Run `verify` again to repair it.")
 	}
 
-	// The runtime is replaced wholesale rather than file by file. It's a tree of symlinks
+	// The runtime is replaced completely rather than file by file. It's a tree of symlinks
 	// and hardlinks that only makes sense as a unit, and removing it first is also what
 	// keeps a newly pinned build from being unpacked alongside the one it replaces.
-	err = os.RemoveAll(runtimeDirectory(arguments.path))
+	err := os.RemoveAll(runtimeDirectory(arguments.path))
 	if err != nil {
-		console.Detail("remove the old compatibility layer", err)
-		return nil
+		return userErrorf(err, "Couldn't remove the old compatibility layer from %s.", runtimeDirectory(arguments.path))
 	}
 	err = downloadRuntime(ctx, console, arguments.path)
 	if err != nil {
-		console.Detail("replace the compatibility layer", err)
-		return nil
+		return err
 	}
 	console.Log(protocol.RUNTIME_REPAIRED)
-	return nil
+
+	// An interrupted install may not have got as far as this either.
+	return ensureRuntime(ctx, console, arguments.path)
 }
 
 // ensureRuntime has the compatibility layer prepared, by asking the play utility to do it.

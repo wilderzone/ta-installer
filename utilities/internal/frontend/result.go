@@ -40,7 +40,6 @@ var PARTIALS = map[string]bool{
 var WARNINGS = map[string]bool{
 	protocol.RUNTIME_CHECK_FAILED.Type:      true,
 	protocol.RUNTIME_CHECK_SKIPPED.Type:     true,
-	protocol.RUNTIME_MISSING.Type:           true,
 	protocol.RUNTIME_PREPARE_FAILED.Type:    true,
 	protocol.SETTINGS_REMOVE_FAILURE.Type:   true,
 	protocol.SHORTCUTS_FAILURE.Type:         true,
