@@ -15,25 +15,6 @@ import (
 	"wilderzone.org/tai/internal/protocol"
 )
 
-// tableHeadingRule produces a horizontal rule with a length matching the given string.
-func tableHeadingRule(length string) string {
-	var rule strings.Builder
-	for range len(length) {
-		rule.WriteString("-")
-	}
-	return rule.String()
-}
-
-// tableLeftPad pads the start of a given string with spaces until it reaches the specified length.
-func tableLeftPad(s string, length int) string {
-	var pad strings.Builder
-	for range length - len(s) {
-		pad.WriteString(" ")
-	}
-	pad.WriteString(s)
-	return pad.String()
-}
-
 // Handle the "list" command.
 func List(ctx context.Context, console *Console, arguments arguments) error {
 	if arguments.silent {
@@ -88,16 +69,14 @@ func List(ctx context.Context, console *Console, arguments arguments) error {
 		packedSizeHeading := fmt.Sprintf("Packed (%s)", format.Size(packedSizeTotal))
 		unpackedSizeHeading := fmt.Sprintf("Unpacked (%s)", format.Size(unpackedSizeTotal))
 		fmt.Fprintf(w, "Name\tType\tFiles\t%s\t%s\tRequires\t\n", packedSizeHeading, unpackedSizeHeading)
-		fmt.Fprintf(w, "----\t----\t-----\t%s\t%s\t--------\t\n", tableHeadingRule(packedSizeHeading), tableHeadingRule(unpackedSizeHeading))
+		fmt.Fprintf(w, "----\t----\t-----\t%s\t%s\t--------\t\n", strings.Repeat("-", len(packedSizeHeading)), strings.Repeat("-", len(unpackedSizeHeading)))
 		for _, asset := range manifest.Assets {
-			packedSize := format.Size(asset.PackedSize)
-			unpackedSize := format.Size(asset.UnpackedSize)
-			fmt.Fprintf(w, "%s\t%s\t%5d\t%s\t%s\t%s\t\n",
+			fmt.Fprintf(w, "%s\t%s\t%5d\t%*s\t%*s\t%s\t\n",
 				asset.Name,
 				asset.Type,
 				len(asset.Files),
-				tableLeftPad(packedSize, len(packedSizeHeading)),
-				tableLeftPad(unpackedSize, len(unpackedSizeHeading)),
+				len(packedSizeHeading), format.Size(asset.PackedSize),
+				len(unpackedSizeHeading), format.Size(asset.UnpackedSize),
 				strings.Join(asset.Dependencies, ", "),
 			)
 		}
