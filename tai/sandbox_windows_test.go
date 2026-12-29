@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 	"wilderzone.org/tai/internal/config"
 )
@@ -16,8 +17,13 @@ var PACKAGED_FILES = []string{"Installer/play.exe"}
 // CLI would create and delete the real user's shortcuts, settings, and Registry entry.
 func enterSandbox(home string) {
 	config.UNINSTALLER_REGISTRY_PATH = sandboxRegistryPath(home)
-	getSpecialFolder = func(folder string) (string, error) {
-		path := filepath.Join(home, folder)
+	folders := map[*windows.KNOWNFOLDERID]string{
+		windows.FOLDERID_Desktop:   "Desktop",
+		windows.FOLDERID_Documents: "Documents",
+		windows.FOLDERID_StartMenu: "StartMenu",
+	}
+	knownFolderPath = func(folder *windows.KNOWNFOLDERID, _ uint32) (string, error) {
+		path := filepath.Join(home, folders[folder])
 		return path, os.MkdirAll(path, os.FileMode(0755))
 	}
 	directXInstalled = func() bool { return true }

@@ -5,16 +5,20 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strings"
 
 	"github.com/jxeng/shortcut"
+	"golang.org/x/sys/windows"
 	"wilderzone.org/tai/internal/config"
 	"wilderzone.org/tai/internal/installation"
 	"wilderzone.org/tai/internal/protocol"
+	"wilderzone.org/tai/internal/winshell"
 )
+
+// knownFolderPath returns the location of one of the user's folders.
+// This is a variable so that tests can leave the real folders alone.
+var knownFolderPath = windows.KnownFolderPath
 
 // createShortcut creates a single shortcut, pinning the goroutine to its OS thread for the
 // duration. github.com/jxeng/shortcut initialises COM (CoInitializeEx) on the current
@@ -26,7 +30,7 @@ import (
 // on one thread.
 //
 // The shortcut is given an AppUserModelID if appID isn't empty. The library can't set one
-// itself, so it's added to the file afterwards, on the same thread.
+// itself, so it's added to the file afterwards.
 func createShortcut(sc shortcut.Shortcut, appID string) error {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -34,7 +38,7 @@ func createShortcut(sc shortcut.Shortcut, appID string) error {
 	if err != nil || appID == "" {
 		return err
 	}
-	return setShortcutAppID(sc.ShortcutPath, appID)
+	return winshell.SetShortcutAppID(sc.ShortcutPath, appID)
 }
 
 // removeShortcuts deletes the shortcuts created by createShortcuts. It is
@@ -54,7 +58,7 @@ func removeShortcuts(root string) error {
 	remove(filepath.Join(root, config.SHORTCUT_NAME_PUG))
 
 	// The Desktop shortcuts.
-	if desktop, err := getSpecialFolder("Desktop"); err == nil {
+	if desktop, err := knownFolderPath(windows.FOLDERID_Desktop, windows.KF_FLAG_DEFAULT); err == nil {
 		remove(filepath.Join(desktop, config.SHORTCUT_NAME_MAIN))
 		remove(filepath.Join(desktop, config.SHORTCUT_NAME_PUG))
 	} else if firstErr == nil {
@@ -62,7 +66,7 @@ func removeShortcuts(root string) error {
 	}
 
 	// The Start Menu folder (removes the folder and the shortcuts inside it).
-	if startMenu, err := getSpecialFolder("StartMenu"); err == nil {
+	if startMenu, err := knownFolderPath(windows.FOLDERID_StartMenu, windows.KF_FLAG_DEFAULT); err == nil {
 		err = os.RemoveAll(filepath.Join(startMenu, "Programs", config.SHORTCUT_DIRECTORY))
 		if err != nil && firstErr == nil {
 			firstErr = err
@@ -72,21 +76,6 @@ func removeShortcuts(root string) error {
 	}
 
 	return firstErr
-}
-
-// getSpecialFolder retrieves the real path for a given "Special Folder" in Windows.
-// For a list of all Special Folders see: https://learn.microsoft.com/en-us/dotnet/api/system.environment.specialfolder
-//
-// This is a variable so that tests can leave the real folders alone.
-var getSpecialFolder = func(folder string) (string, error) {
-	script := fmt.Sprintf("[Environment]::GetFolderPath([Environment+SpecialFolder]::%s)", folder)
-	command := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", script)
-	stdout, err := command.Output()
-	if err != nil || len(stdout) == 0 {
-		return "", fmt.Errorf("get Windows Special Folder %q: %w", folder, err)
-	}
-	path := strings.TrimSpace(string(stdout))
-	return path, nil
 }
 
 // bundledIcon returns the location of an icon shipped with the utilities, or a fallback if the icon doesn't exist.
@@ -152,7 +141,7 @@ func createShortcuts(logger *Logger, root string, includeDesktopShortcuts bool) 
 
 	// Create shortcuts in the Start Menu. They're created regardless of user preference,
 	// since the Start Menu is where Windows expects to find links to an installed application (for taskbar pinning, etc).
-	startMenuFolder, err := getSpecialFolder("StartMenu")
+	startMenuFolder, err := knownFolderPath(windows.FOLDERID_StartMenu, windows.KF_FLAG_DEFAULT)
 	if err != nil {
 		return fmt.Errorf("create Start Menu shortcut: %w", err)
 	}
@@ -169,7 +158,7 @@ func createShortcuts(logger *Logger, root string, includeDesktopShortcuts bool) 
 
 	if includeDesktopShortcuts {
 		// Create shortcuts on the Desktop.
-		desktopFolder, err := getSpecialFolder("Desktop")
+		desktopFolder, err := knownFolderPath(windows.FOLDERID_Desktop, windows.KF_FLAG_DEFAULT)
 		if err != nil {
 			return fmt.Errorf("create Desktop shortcut: %w", err)
 		}

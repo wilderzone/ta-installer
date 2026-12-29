@@ -3,18 +3,15 @@ package frontend
 import (
 	"errors"
 	"os/exec"
-	"syscall"
 
 	"golang.org/x/sys/windows"
+	"wilderzone.org/tai/internal/winshell"
 )
 
-// CREATE_NO_WINDOW starts the CLI without a console window. The utilities have no console of
-// their own, so Windows would otherwise open a fresh one for it.
-const CREATE_NO_WINDOW = 0x08000000
-
-// hideWindow keeps the CLI from opening a console window of its own.
+// hideWindow keeps the CLI from opening a console window. The utilities have no console of their
+// own, so Windows would otherwise open a fresh one for it.
 func hideWindow(command *exec.Cmd) {
-	command.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: CREATE_NO_WINDOW}
+	winshell.HideWindow(command)
 }
 
 // inTerminal is never needed here: zenity draws its own dialogs on Windows, so they're always available.

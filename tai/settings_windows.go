@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"golang.org/x/sys/windows"
 	"wilderzone.org/tai/internal/config"
 	"wilderzone.org/tai/internal/protocol"
 )
@@ -31,11 +32,10 @@ func removeSettings(logger *Logger) {
 // settingsDirectory returns the location of the game's settings. The Documents folder can be
 // moved (eg, into OneDrive), so its location is retrieved from Windows rather than assumed.
 func settingsDirectory() (string, error) {
-	documents, err := getSpecialFolder("MyDocuments")
+	documents, err := knownFolderPath(windows.FOLDERID_Documents, windows.KF_FLAG_DEFAULT)
 	if err != nil {
 		return "", err
 	}
-	// Windows reports a folder it can't find as an empty path.
 	if !filepath.IsAbs(documents) {
 		return "", fmt.Errorf("the Documents folder's location %q isn't an absolute path", documents)
 	}

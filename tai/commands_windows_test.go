@@ -12,7 +12,7 @@ import (
 func TestUninstallCleansUpTheRestOfWindows(t *testing.T) {
 	s := newSandbox(t)
 	s.repo.publish(1, CORE)
-	settings := filepath.Join(s.home, "MyDocuments", config.SETTINGS_DIRECTORY)
+	settings := filepath.Join(s.home, "Documents", config.SETTINGS_DIRECTORY)
 	if err := os.MkdirAll(settings, os.FileMode(0755)); err != nil {
 		t.Fatalf("create the settings: %v", err)
 	}
