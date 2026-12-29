@@ -99,6 +99,7 @@ func usage(w io.Writer) {
 	fmt.Fprint(w, "  --exclude=<a,b,...>      Install/list everything except these assets (by type or name).\n")
 	fmt.Fprint(w, "  --remove=<a,b,...>       Uninstall only these assets (by type or name).\n")
 	fmt.Fprint(w, "  --keep=<a,b,...>         Uninstall everything except these assets (by type or name).\n")
+	fmt.Fprint(w, "  --name=<name>            Name the generated asset (when using the \"asset\" subcommand).\n")
 	fmt.Fprint(w, "  --remove-settings        Also remove the game's settings and logs from \"Documents\\My Games\" (Windows only). Can't be combined with --remove or --keep.\n")
 	fmt.Fprint(w, "  --stop-if-short          Stop before downloading if there may not be enough free space, even with -y.\n")
 	fmt.Fprint(w, "\nFlags:\n")
