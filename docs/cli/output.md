@@ -57,7 +57,6 @@ Passing the `-m` [flag](/cli/options#flags) will instruct TAI to output machine-
 - `MANIFEST_UNREADABLE`
 - `PATCHING_ASSETS`
 - `PREREQUISITES_DOWNLOADING`
-- `PREREQUISITES_FAILED`
 - `PREREQUISITES_INSTALLING`
 - `PREREQUISITES_REQUIRED`
 - `PROGRESS`
@@ -72,6 +71,7 @@ Passing the `-m` [flag](/cli/options#flags) will instruct TAI to output machine-
 - `RUNTIME_CHECK_SKIPPED`
 - `RUNTIME_DAMAGED`
 - `RUNTIME_DOWNLOADING`
+- `RUNTIME_DRIVERS_HINT`
 - `RUNTIME_MISSING`
 - `RUNTIME_PREPARE_FAILED`
 - `RUNTIME_PREPARING`
@@ -83,6 +83,7 @@ Passing the `-m` [flag](/cli/options#flags) will instruct TAI to output machine-
 - `SHORTCUTS_REMOVE_FAILURE`
 - `SHORTCUTS_SUCCESS`
 - `UNINSTALL_DEPENDENTS`
+- `UNINSTALL_EVERYTHING`
 - `UNINSTALL_FAILURE`
 - `UNINSTALL_INTERRUPTED`
 - `UNINSTALL_MATCHED_ALL`

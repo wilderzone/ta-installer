@@ -6,6 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/installation"
 )
 
 // moddableGame creates an installation with two of the game's DLLs, and TAMods if `withMods`.
@@ -22,21 +25,21 @@ func moddableGame(t *testing.T, withMods bool) string {
 		}
 	}
 
-	write(filepath.Join(binariesDirectory(game), "FonixTtsDtSimpleUs.dll"), "original Us")
-	write(filepath.Join(binariesDirectory(game), "FonixTtsDtSimpleUk.dll"), "original Uk")
+	write(filepath.Join(installation.BinariesDirectory(game), "FonixTtsDtSimpleUs.dll"), "original Us")
+	write(filepath.Join(installation.BinariesDirectory(game), "FonixTtsDtSimpleUk.dll"), "original Uk")
 	manifest := `{"assets":[{"name":"Core","destination":"/Binaries/Win32"}]}`
 	if withMods {
 		manifest = `{"assets":[{"name":"Core","destination":"/Binaries/Win32"},{"name":"TA Mods","destination":"/Mods/TAMods","files":[{"checksum":"` + checksum("tamods") + `","file":"TAMods.dll"}]}]}`
-		write(filepath.Join(game, "Mods", "TAMods", TAMODS_DLL), "tamods")
+		write(filepath.Join(game, "Mods", "TAMods", config.TAMODS_DLL), "tamods")
 	}
-	write(filepath.Join(game, MANIFEST), manifest)
+	write(filepath.Join(game, config.MANIFEST_NAME), manifest)
 	return game
 }
 
 // readDLL returns the contents of one of the game's DLLs.
 func readDLL(t *testing.T, game string, name string) string {
 	t.Helper()
-	contents, err := os.ReadFile(filepath.Join(binariesDirectory(game), name))
+	contents, err := os.ReadFile(filepath.Join(installation.BinariesDirectory(game), name))
 	if err != nil {
 		t.Fatalf("read %s: %v", name, err)
 	}
@@ -46,7 +49,7 @@ func readDLL(t *testing.T, game string, name string) string {
 // setAside lists the game's DLLs that are currently set aside.
 func setAside(t *testing.T, game string) []string {
 	t.Helper()
-	matches, err := filepath.Glob(filepath.Join(binariesDirectory(game), "*" + ORIGINAL_SUFFIX))
+	matches, err := filepath.Glob(filepath.Join(installation.BinariesDirectory(game), "*" + ORIGINAL_SUFFIX))
 	if err != nil {
 		t.Fatalf("list the set-aside DLLs: %v", err)
 	}
@@ -63,7 +66,7 @@ func TestModsStandInForTheGamesDLLsUntilTheGameExits(t *testing.T) {
 		}
 	}
 	// The DLLs the installation doesn't have aren't created.
-	if _, err := os.Stat(filepath.Join(binariesDirectory(game), "FonixTtsDtSimpleFr.dll")); err == nil {
+	if _, err := os.Stat(filepath.Join(installation.BinariesDirectory(game), "FonixTtsDtSimpleFr.dll")); err == nil {
 		t.Error("got a DLL the game didn't have")
 	}
 
@@ -97,7 +100,7 @@ func TestModsAreRemovedEvenOnceTAModsIsUninstalled(t *testing.T) {
 	applyMods(game, io.Discard)
 	// TAMods is uninstalled before play gets to put the DLLs back.
 	unmodded := moddableGame(t, false)
-	if err := os.Rename(filepath.Join(unmodded, MANIFEST), filepath.Join(game, MANIFEST)); err != nil {
+	if err := os.Rename(filepath.Join(unmodded, config.MANIFEST_NAME), filepath.Join(game, config.MANIFEST_NAME)); err != nil {
 		t.Fatalf("replace the manifest: %v", err)
 	}
 
@@ -109,7 +112,7 @@ func TestModsAreRemovedEvenOnceTAModsIsUninstalled(t *testing.T) {
 
 func TestModsAreSkippedWhenTAModsIsMissing(t *testing.T) {
 	game := moddableGame(t, true)
-	if err := os.Remove(filepath.Join(game, "Mods", "TAMods", TAMODS_DLL)); err != nil {
+	if err := os.Remove(filepath.Join(game, "Mods", "TAMods", config.TAMODS_DLL)); err != nil {
 		t.Fatalf("remove TAMods: %v", err)
 	}
 
@@ -136,7 +139,7 @@ func TestModsAreOnlyAppliedWhenInstalled(t *testing.T) {
 
 func TestModsArentAppliedFromADamagedInstallation(t *testing.T) {
 	game := moddableGame(t, true)
-	if err := os.WriteFile(filepath.Join(game, "Mods", "TAMods", TAMODS_DLL), []byte("damaged"), os.FileMode(0644)); err != nil {
+	if err := os.WriteFile(filepath.Join(game, "Mods", "TAMods", config.TAMODS_DLL), []byte("damaged"), os.FileMode(0644)); err != nil {
 		t.Fatalf("damage TAMods: %v", err)
 	}
 
@@ -148,7 +151,7 @@ func TestModsArentAppliedFromADamagedInstallation(t *testing.T) {
 		}
 	}
 	// Neither the game's own DLLs nor a partial copy of TAMods are left beside them.
-	leftovers, err := filepath.Glob(filepath.Join(binariesDirectory(game), "*.tai-*"))
+	leftovers, err := filepath.Glob(filepath.Join(installation.BinariesDirectory(game), "*.tai-*"))
 	if err != nil {
 		t.Fatalf("list the leftovers: %v", err)
 	}

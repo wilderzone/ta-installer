@@ -3,10 +3,10 @@ package main
 import (
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
 	"testing"
+
+	"wilderzone.org/tai/internal/config"
 )
 
 func TestStartProcessPassesTheArguments(t *testing.T) {
@@ -28,31 +28,7 @@ func TestStartProcessPassesTheArguments(t *testing.T) {
 func TestTheGameCantBePinnedWithoutAShortcut(t *testing.T) {
 	// A test isn't started from a shortcut, so there's no ID to pass on.
 	appID, pinnable := gameAppID(io.Discard)
-	if appID != UNPINNABLE_APP_ID || pinnable {
-		t.Errorf("got %q, pinnable=%t; want %q, not pinnable", appID, pinnable, UNPINNABLE_APP_ID)
-	}
-}
-
-func TestShortcutAppIDOfAShortcutWithoutOne(t *testing.T) {
-	// A shortcut as written by an installer from before shortcuts had IDs.
-	path := filepath.Join(t.TempDir(), "Tribes Ascend.lnk")
-	quote := func(value string) string { return "'" + strings.ReplaceAll(value, "'", "''") + "'" }
-	script := "$s = (New-Object -ComObject WScript.Shell).CreateShortcut(" + quote(path) + "); $s.TargetPath = " + quote(os.Args[0]) + "; $s.Save()"
-	if output, err := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", script).CombinedOutput(); err != nil {
-		t.Fatalf("create shortcut: %v: %s", err, output)
-	}
-
-	appID, err := shortcutAppID(path)
-	if err != nil {
-		t.Fatalf("read AppUserModelID: %v", err)
-	}
-	if appID != "" {
-		t.Errorf("got AppUserModelID %q, want none", appID)
-	}
-}
-
-func TestShortcutAppIDOfAMissingShortcut(t *testing.T) {
-	if _, err := shortcutAppID(filepath.Join(t.TempDir(), "Missing.lnk")); err == nil {
-		t.Error("got no error for a shortcut that doesn't exist")
+	if appID != config.UNPINNABLE_APP_ID || pinnable {
+		t.Errorf("got %q, pinnable=%t; want %q, not pinnable", appID, pinnable, config.UNPINNABLE_APP_ID)
 	}
 }

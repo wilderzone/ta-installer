@@ -5,10 +5,12 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"wilderzone.org/tai/internal/protocol"
 )
 
 func TestInterpretUpdateCheckFound(t *testing.T) {
-	lines := []line{
+	lines := []protocol.Line{
 		{Type: "CHECKING_FOR_UPDATES", Message: "Checking for updates..."},
 		{Type: "UPDATE_FOUND", Message: "Update found: v12 → v13"},
 	}
@@ -19,7 +21,7 @@ func TestInterpretUpdateCheckFound(t *testing.T) {
 }
 
 func TestInterpretUpdateCheckUpToDate(t *testing.T) {
-	got, err := interpretUpdateCheck([]line{{Type: "INSTALL_UP_TO_DATE", Message: "Installation is up to date: v13"}}, nil, nil)
+	got, err := interpretUpdateCheck([]protocol.Line{{Type: "INSTALL_UP_TO_DATE", Message: "Installation is up to date: v13"}}, nil, nil)
 	if err != nil || got != "" {
 		t.Errorf("got %q, %v, want no update", got, err)
 	}

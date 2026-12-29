@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
+
+	"wilderzone.org/tai/internal/protocol"
 )
 
 // What the CLI's `check` subcommand can find at an installation.
@@ -30,16 +32,16 @@ func (i Installation) Check() (string, error) {
 // The CLI exits with an error after reporting an unreadable manifest, so the lines are read
 // first. Any other error means the check couldn't be done, and says nothing about the
 // installation - it's never taken to mean the installation is unreadable.
-func interpretCheck(lines []line, reported []string, err error) (string, error) {
+func interpretCheck(lines []protocol.Line, reported []string, err error) (string, error) {
 	for _, l := range lines {
 		switch l.Type {
-			case "INSTALL_FOUND":
+			case protocol.INSTALL_FOUND.Type:
 				return CHECK_FOUND, nil
 
-			case "INSTALL_NOT_FOUND":
+			case protocol.INSTALL_NOT_FOUND.Type:
 				return CHECK_NOT_FOUND, nil
 
-			case "MANIFEST_UNREADABLE":
+			case protocol.MANIFEST_UNREADABLE.Type:
 				return CHECK_UNREADABLE, nil
 		}
 	}
@@ -54,7 +56,7 @@ func interpretCheck(lines []line, reported []string, err error) (string, error) 
 
 // query runs a CLI subcommand that only reports on the installation, and returns the lines it
 // wrote and the messages of the errors it reported. It's abandoned once ctx is done.
-func (i Installation) query(ctx context.Context, subcommand string) ([]line, []string, error) {
+func (i Installation) query(ctx context.Context, subcommand string) ([]protocol.Line, []string, error) {
 	command := exec.CommandContext(ctx, i.CLI, subcommand, "-m", "--path=" + i.Game)
 	hideWindow(command)
 	stdout := bytes.Buffer{}
@@ -68,7 +70,7 @@ func (i Installation) query(ctx context.Context, subcommand string) ([]line, []s
 
 	reported := []string{}
 	for _, l := range parseLines(stderr.Bytes()) {
-		if l.Type == "ERROR" {
+		if l.Type == protocol.ERROR.Type {
 			reported = append(reported, l.Message)
 		}
 	}
@@ -80,12 +82,12 @@ func (i Installation) query(ctx context.Context, subcommand string) ([]line, []s
 }
 
 // parseLines returns the JSON lines in the given output, skipping any lines that aren't JSON-formatted.
-func parseLines(output []byte) []line {
-	lines := []line{}
+func parseLines(output []byte) []protocol.Line {
+	lines := []protocol.Line{}
 	scanner := bufio.NewScanner(bytes.NewReader(output))
 	scanner.Buffer(nil, MAX_LINE_LENGTH)
 	for scanner.Scan() {
-		l := line{}
+		l := protocol.Line{}
 		if json.Unmarshal(scanner.Bytes(), &l) == nil {
 			lines = append(lines, l)
 		}

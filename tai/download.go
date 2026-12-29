@@ -15,34 +15,36 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+
+	"wilderzone.org/tai/internal/config"
 )
 
 // downloadAssets downloads and unpacks each asset concurrently, logging per-asset
 // progress with the given success label, and returns the assets that failed.
-func downloadAssets(ctx context.Context, logger *Logger, arguments arguments, assets []Asset, successLabel string) []Asset {
-	counter := logger.count(len(assets), "Downloading")
-	defer counter.done()
+func downloadAssets(ctx context.Context, console *Console, arguments arguments, assets []Asset, successLabel string) []Asset {
+	counter := console.Count(len(assets), "Downloading")
+	defer counter.Done()
 	// Assets are only counted one at a time, and a large one takes minutes to arrive, so
 	// the bytes are measured too. That is what moves while an asset is in flight.
-	progress := counter.measure(totalPackedSize(assets))
+	progress := counter.Measure(totalPackedSize(assets))
 	var mu sync.Mutex
 	failed := []Asset{}
-	parallel(ctx, assets, DOWNLOAD_CONCURRENCY, func(asset Asset) {
+	parallel(ctx, assets, config.DOWNLOAD_CONCURRENCY, func(asset Asset) {
 		message := asset.Name
 		err := download(ctx, arguments.repo, arguments.path, asset, progress)
 		if ctx.Err() != nil {
 			// Whatever error a cancelled download reported is a consequence of the
 			// cancellation, not a failure the user should be told to retry.
-			message += ": " + logger.colour("Cancelled", GREY)
+			message += ": " + console.Grey("Cancelled")
 		} else if err != nil {
-			message += ": " + logger.colour("Failed", RED) + ": " + err.Error()
+			message += ": " + console.Red("Failed") + ": " + err.Error()
 			mu.Lock()
 			failed = append(failed, asset)
 			mu.Unlock()
 		} else {
-			message += ": " + logger.colour(successLabel, GREEN)
+			message += ": " + console.Green(successLabel)
 		}
-		counter.next(message)
+		counter.Next(message)
 	})
 	return failed
 }
@@ -87,7 +89,7 @@ func get(ctx context.Context, source string) (*http.Response, error) {
 // the installation for good. Removing a directory that was never created is not an error,
 // so this is safe to defer from a command that may not download anything at all.
 func clearTempDirectory(root string) {
-	_ = os.RemoveAll(filepath.Join(root, TEMP_DIRECTORY))
+	_ = os.RemoveAll(filepath.Join(root, config.TEMP_DIRECTORY))
 }
 
 func fileExists(filename string) bool {
@@ -107,7 +109,7 @@ func fileExists(filename string) bool {
 // for a download nobody is watching that closely.
 func download(ctx context.Context, repo string, root string, asset Asset, progress *Progress) error {
 	// Download the asset into the temp directory.
-	tempDirectory := filepath.Join(root, TEMP_DIRECTORY)
+	tempDirectory := filepath.Join(root, config.TEMP_DIRECTORY)
 	err := os.MkdirAll(tempDirectory, os.FileMode(0777))
 	if err != nil {
 		return fmt.Errorf("create temp directory: %w", err)
@@ -137,7 +139,7 @@ func download(ctx context.Context, repo string, root string, asset Asset, progre
 	}
 	defer response.Body.Close()
 	// A cancelled context closes the response body, so this stops of its own accord.
-	_, err = io.Copy(file, progress.reader(response.Body))
+	_, err = io.Copy(file, progress.Reader(response.Body))
 	if err != nil {
 		return fmt.Errorf("download %s: %w", source, err)
 	}

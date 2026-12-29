@@ -4,17 +4,20 @@ import (
 	"context"
 	"fmt"
 	"strings"
+
+	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/protocol"
 )
 
 // UPDATE is the update utility. It's defined here because play also checks for updates before it starts the game.
 var UPDATE = Utility{
 	Command:     "update",
-	Title:       "Update " + PRODUCT_NAME,
+	Title:       "Update " + config.PRODUCT_NAME,
 	Running:     "Checking for updates...",
-	Success:     PRODUCT_NAME + " has been updated.",
-	Failure:     "Couldn't update " + PRODUCT_NAME + ".",
+	Success:     config.PRODUCT_NAME + " has been updated.",
+	Failure:     "Couldn't update " + config.PRODUCT_NAME + ".",
 	Conclusions: map[string]string{
-		"INSTALL_UP_TO_DATE": PRODUCT_NAME + " is already up to date.",
+		protocol.INSTALL_UP_TO_DATE.Type: config.PRODUCT_NAME + " is already up to date.",
 	},
 }
 
@@ -26,7 +29,7 @@ func (i Installation) CheckForUpdates(ctx context.Context) (string, error) {
 }
 
 // interpretUpdateCheck turns the result of the CLI's `check-updates` subcommand into the update it found, if any.
-func interpretUpdateCheck(lines []line, reported []string, err error) (string, error) {
+func interpretUpdateCheck(lines []protocol.Line, reported []string, err error) (string, error) {
 	if len(reported) != 0 {
 		return "", fmt.Errorf("check for updates: %s", strings.Join(reported, " "))
 	}
@@ -36,10 +39,10 @@ func interpretUpdateCheck(lines []line, reported []string, err error) (string, e
 	}
 	for _, l := range lines {
 		switch l.Type {
-			case "UPDATE_FOUND":
+			case protocol.UPDATE_FOUND.Type:
 				return l.Message, nil
 
-			case "INSTALL_UP_TO_DATE":
+			case protocol.INSTALL_UP_TO_DATE.Type:
 				return "", nil
 		}
 	}

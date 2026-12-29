@@ -5,13 +5,20 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strings"
 
 	"github.com/jxeng/shortcut"
+	"golang.org/x/sys/windows"
+	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/installation"
+	"wilderzone.org/tai/internal/protocol"
+	"wilderzone.org/tai/internal/winshell"
 )
+
+// knownFolderPath returns the location of one of the user's folders.
+// This is a variable so that tests can leave the real folders alone.
+var knownFolderPath = windows.KnownFolderPath
 
 // createShortcut creates a single shortcut, pinning the goroutine to its OS thread for the
 // duration. github.com/jxeng/shortcut initialises COM (CoInitializeEx) on the current
@@ -23,7 +30,7 @@ import (
 // on one thread.
 //
 // The shortcut is given an AppUserModelID if appID isn't empty. The library can't set one
-// itself, so it's added to the file afterwards, on the same thread.
+// itself, so it's added to the file afterwards.
 func createShortcut(sc shortcut.Shortcut, appID string) error {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -31,7 +38,7 @@ func createShortcut(sc shortcut.Shortcut, appID string) error {
 	if err != nil || appID == "" {
 		return err
 	}
-	return setShortcutAppID(sc.ShortcutPath, appID)
+	return winshell.SetShortcutAppID(sc.ShortcutPath, appID)
 }
 
 // removeShortcuts deletes the shortcuts created by createShortcuts. It is
@@ -47,20 +54,20 @@ func removeShortcuts(root string) error {
 	}
 
 	// The in-directory shortcuts (may already be gone if the directory was cleared).
-	remove(filepath.Join(root, SHORTCUT_NAME_MAIN))
-	remove(filepath.Join(root, SHORTCUT_NAME_PUG))
+	remove(filepath.Join(root, config.SHORTCUT_NAME_MAIN))
+	remove(filepath.Join(root, config.SHORTCUT_NAME_PUG))
 
 	// The Desktop shortcuts.
-	if desktop, err := getSpecialFolder("Desktop"); err == nil {
-		remove(filepath.Join(desktop, SHORTCUT_NAME_MAIN))
-		remove(filepath.Join(desktop, SHORTCUT_NAME_PUG))
+	if desktop, err := knownFolderPath(windows.FOLDERID_Desktop, windows.KF_FLAG_DEFAULT); err == nil {
+		remove(filepath.Join(desktop, config.SHORTCUT_NAME_MAIN))
+		remove(filepath.Join(desktop, config.SHORTCUT_NAME_PUG))
 	} else if firstErr == nil {
 		firstErr = err
 	}
 
 	// The Start Menu folder (removes the folder and the shortcuts inside it).
-	if startMenu, err := getSpecialFolder("StartMenu"); err == nil {
-		err = os.RemoveAll(filepath.Join(startMenu, "Programs", SHORTCUT_DIRECTORY))
+	if startMenu, err := knownFolderPath(windows.FOLDERID_StartMenu, windows.KF_FLAG_DEFAULT); err == nil {
+		err = os.RemoveAll(filepath.Join(startMenu, "Programs", config.SHORTCUT_DIRECTORY))
 		if err != nil && firstErr == nil {
 			firstErr = err
 		}
@@ -71,22 +78,9 @@ func removeShortcuts(root string) error {
 	return firstErr
 }
 
-// getSpecialFolder retrieves the real path for a given "Special Folder" in Windows.
-// For a list of all Special Folders see: https://learn.microsoft.com/en-us/dotnet/api/system.environment.specialfolder
-func getSpecialFolder(folder string) (string, error) {
-	script := fmt.Sprintf("[Environment]::GetFolderPath([Environment+SpecialFolder]::%s)", folder)
-	command := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", script)
-	stdout, err := command.Output()
-	if err != nil || len(stdout) == 0 {
-		return "", fmt.Errorf("get Windows Special Folder %q: %w", folder, err)
-	}
-	path := strings.TrimSpace(string(stdout))
-	return path, nil
-}
-
 // bundledIcon returns the location of an icon shipped with the utilities, or a fallback if the icon doesn't exist.
 func bundledIcon(root string, file string, fallback string) string {
-	path := filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, file)
+	path := filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY, file)
 	if !fileExists(path) {
 		return fallback
 	}
@@ -98,13 +92,13 @@ func bundledIcon(root string, file string, fallback string) string {
 // Each is given its own AppUserModelID, which the play utility passes on to the game.
 // This effectively allows each shortcut to be pinned to the taskbar if desired.
 func createGameShortcuts(directory string, game shortcut.Shortcut, pugs shortcut.Shortcut) error {
-	game.ShortcutPath = filepath.Join(directory, SHORTCUT_NAME_MAIN)
-	err := createShortcut(game, APP_ID_MAIN)
+	game.ShortcutPath = filepath.Join(directory, config.SHORTCUT_NAME_MAIN)
+	err := createShortcut(game, config.APP_ID_MAIN)
 	if err != nil {
 		return err
 	}
-	pugs.ShortcutPath = filepath.Join(directory, SHORTCUT_NAME_PUG)
-	return createShortcut(pugs, APP_ID_PUG)
+	pugs.ShortcutPath = filepath.Join(directory, config.SHORTCUT_NAME_PUG)
+	return createShortcut(pugs, config.APP_ID_PUG)
 }
 
 // createShortcuts creates shortcuts that launch the game, one for each login server. The
@@ -113,11 +107,11 @@ func createGameShortcuts(directory string, game shortcut.Shortcut, pugs shortcut
 //
 // They run the play utility rather than the game directly, so that a shortcut written by an
 // older installation keeps working if the game's launch mechanism is ever changed.
-func createShortcuts(logger *Logger, root string, includeDesktopShortcuts bool) error {
-	cwd := filepath.Join(root, "Binaries", "Win32")
-	gameIcon := fmt.Sprintf("%s,0", filepath.Join(cwd, GAME_BINARY_NAME))
-	icon := bundledIcon(root, ICON_FILE, gameIcon)
-	launcher := filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, PLAY_NAME)
+func createShortcuts(console *Console, root string, includeDesktopShortcuts bool) error {
+	cwd := installation.BinariesDirectory(root)
+	gameIcon := fmt.Sprintf("%s,0", filepath.Join(cwd, config.GAME_BINARY_NAME))
+	icon := bundledIcon(root, config.ICON_FILE, gameIcon)
+	launcher := filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY, config.PLAY_NAME)
 
 	if !fileExists(launcher) {
 		return fmt.Errorf("create shortcuts: the play utility is missing")
@@ -128,7 +122,7 @@ func createShortcuts(logger *Logger, root string, includeDesktopShortcuts bool) 
 		Target:           launcher,
 		IconLocation:     icon,
 		Arguments:        "",
-		Description:      SHORTCUT_DESCRIPTION,
+		Description:      config.SHORTCUT_DESCRIPTION,
 		Hotkey:           "",
 		WindowStyle:      "7", // Minimised, in case the launcher was built with a console.
 		WorkingDirectory: cwd,
@@ -136,8 +130,8 @@ func createShortcuts(logger *Logger, root string, includeDesktopShortcuts bool) 
 
 	// An alternate shortcut for the PUG login server.
 	pugs := sc
-	pugs.Arguments = fmt.Sprintf("-hostx=%s", LOGIN_SERVER_PUG)
-	pugs.IconLocation = bundledIcon(root, PUGS_ICON_FILE, gameIcon)
+	pugs.Arguments = fmt.Sprintf("-hostx=%s", config.LOGIN_SERVER_PUG)
+	pugs.IconLocation = bundledIcon(root, config.PUGS_ICON_FILE, gameIcon)
 
 	// Create shortcuts in the installation directory for convenience.
 	err := createGameShortcuts(root, sc, pugs)
@@ -147,11 +141,11 @@ func createShortcuts(logger *Logger, root string, includeDesktopShortcuts bool) 
 
 	// Create shortcuts in the Start Menu. They're created regardless of user preference,
 	// since the Start Menu is where Windows expects to find links to an installed application (for taskbar pinning, etc).
-	startMenuFolder, err := getSpecialFolder("StartMenu")
+	startMenuFolder, err := knownFolderPath(windows.FOLDERID_StartMenu, windows.KF_FLAG_DEFAULT)
 	if err != nil {
 		return fmt.Errorf("create Start Menu shortcut: %w", err)
 	}
-	startMenuDirectory := filepath.Join(startMenuFolder, "Programs", SHORTCUT_DIRECTORY)
+	startMenuDirectory := filepath.Join(startMenuFolder, "Programs", config.SHORTCUT_DIRECTORY)
 	// The Start Menu shortcuts live in their own folder, which Windows won't create for us.
 	err = os.MkdirAll(startMenuDirectory, os.FileMode(0755))
 	if err != nil {
@@ -164,7 +158,7 @@ func createShortcuts(logger *Logger, root string, includeDesktopShortcuts bool) 
 
 	if includeDesktopShortcuts {
 		// Create shortcuts on the Desktop.
-		desktopFolder, err := getSpecialFolder("Desktop")
+		desktopFolder, err := knownFolderPath(windows.FOLDERID_Desktop, windows.KF_FLAG_DEFAULT)
 		if err != nil {
 			return fmt.Errorf("create Desktop shortcut: %w", err)
 		}
@@ -174,6 +168,6 @@ func createShortcuts(logger *Logger, root string, includeDesktopShortcuts bool) 
 		}
 	}
 
-	logger.log(SHORTCUTS_SUCCESS)
+	console.Log(protocol.SHORTCUTS_SUCCESS)
 	return nil
 }

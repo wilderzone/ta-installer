@@ -11,6 +11,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"wilderzone.org/tai/internal/config"
 )
 
 var methods = [...]string{
@@ -277,7 +279,7 @@ func validateArguments(arguments *arguments) error {
 	// Repo.
 	if spec.needsRepo {
 		if len(arguments.repo) == 0 {
-			arguments.repo = DEFAULT_REPO
+			arguments.repo = config.DEFAULT_REPO
 		}
 		_, err := url.ParseRequestURI(arguments.repo)
 		if err != nil {

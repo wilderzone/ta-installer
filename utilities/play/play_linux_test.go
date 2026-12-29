@@ -3,6 +3,8 @@ package main
 import (
 	"slices"
 	"testing"
+
+	"wilderzone.org/tai/internal/config"
 )
 
 func TestWindowsPathMapsOntoTheZDrive(t *testing.T) {
@@ -18,7 +20,7 @@ func TestRuntimeEnvironmentLocatesTheInstallation(t *testing.T) {
 	// may switch that off.
 	got := runtimeEnvironment("/home/user/Games/Tribes Ascend", "/home/user/Games/Tribes Ascend/Runtime/GE-Proton")
 	want := []string{
-		"GAMEID=" + UMU_GAME_ID,
+		"GAMEID=" + config.UMU_GAME_ID,
 		"STORE=none",
 		"PROTONPATH=/home/user/Games/Tribes Ascend/Runtime/GE-Proton",
 		"WINEPREFIX=/home/user/Games/Tribes Ascend/Prefix",
@@ -34,9 +36,9 @@ func TestGameArguments(t *testing.T) {
 	// These go straight to the process rather than through a shell or a shortcut's
 	// command line, so a quoted path would leave the quotes in the value - and a path
 	// split on its spaces would arrive as two arguments.
-	got := gameArguments(DEFAULT_LOGIN_SERVER)
+	got := gameArguments(config.DEFAULT_LOGIN_SERVER)
 	want := []string{
-		"-hostx=" + DEFAULT_LOGIN_SERVER,
+		"-hostx=" + config.DEFAULT_LOGIN_SERVER,
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %q, want %q", got, want)

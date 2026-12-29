@@ -9,6 +9,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/installation"
 )
 
 // prepareRuntime does nothing here. Windows runs the game directly, so there is no
@@ -29,8 +31,8 @@ func documentsDirectory(game string) (string, error) {
 //
 // The game manages its own log output; it isn't included in the launcher's logs.
 func launchGame(game string, loginServer string, log io.Writer) error {
-	working := binariesDirectory(game)
-	path := filepath.Join(working, GAME_BINARY_NAME)
+	working := installation.BinariesDirectory(game)
+	path := filepath.Join(working, config.GAME_BINARY_NAME)
 	arguments := append([]string{path}, gameArguments(loginServer)...)
 	appID, pinnable := gameAppID(log)
 

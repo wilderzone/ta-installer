@@ -11,6 +11,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/console"
 )
 
 func TestQuoteExecArgumentQuotesSpaces(t *testing.T) {
@@ -41,8 +44,8 @@ func TestEscapeDesktopValueDoublesBackslashes(t *testing.T) {
 
 func TestWriteDesktopEntryIsLaunchable(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "Tribes Ascend")
-	path := filepath.Join(root, SHORTCUT_NAME_MAIN)
-	err := writeDesktopEntry(path, gameEntry(root, ICON_NAME))
+	path := filepath.Join(root, config.SHORTCUT_NAME_MAIN)
+	err := writeDesktopEntry(path, gameEntry(root, config.ICON_NAME))
 	if err != nil {
 		t.Fatalf("write desktop entry: %v", err)
 	}
@@ -65,7 +68,7 @@ func TestWriteDesktopEntryIsLaunchable(t *testing.T) {
 		t.Error("the entry must start with its group header")
 	}
 	// The install path has a space in it, so the launcher's path has to come back quoted.
-	want := "Exec=" + quoteExecArgument(filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, PLAY_NAME)) + "\n"
+	want := "Exec=" + quoteExecArgument(filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY, config.PLAY_NAME)) + "\n"
 	if !strings.Contains(entry, want) {
 		t.Errorf("got:\n%s\nwant an Exec line of:\n%s", entry, want)
 	}
@@ -99,13 +102,13 @@ func writeTestIcon(t *testing.T, root string, width int, height int) {
 	if err != nil {
 		t.Fatalf("encode icon: %v", err)
 	}
-	directory := filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY)
+	directory := filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY)
 	if err := os.MkdirAll(directory, os.FileMode(0755)); err != nil {
 		t.Fatalf("create utilities directory: %v", err)
 	}
 	// Every icon ships in the utilities package, so a helper that wrote only some would be
 	// testing a package that never gets published.
-	for _, name := range []string{ICON_FILE, UNINSTALL_ICON_FILE, PUGS_ICON_FILE} {
+	for _, name := range []string{config.ICON_FILE, config.UNINSTALL_ICON_FILE, config.PUGS_ICON_FILE} {
 		if err := os.WriteFile(filepath.Join(directory, name), encoded.Bytes(), os.FileMode(0644)); err != nil {
 			t.Fatalf("write %s: %v", name, err)
 		}
@@ -117,12 +120,12 @@ func TestInstallIconFilesByItsRealSize(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", data)
 	root := t.TempDir()
 
-	all := installedIcons{game: ICON_NAME, uninstall: UNINSTALL_ICON_NAME, pugs: PUGS_ICON_NAME}
+	all := installedIcons{game: config.ICON_NAME, uninstall: config.UNINSTALL_ICON_NAME, pugs: config.PUGS_ICON_NAME}
 	writeTestIcon(t, root, 48, 48)
 	if icons := installIcons(root); icons != all {
 		t.Fatalf("got %+v, want %+v", icons, all)
 	}
-	installed := filepath.Join(data, "icons", "hicolor", "48x48", "apps", ICON_NAME + ".png")
+	installed := filepath.Join(data, "icons", "hicolor", "48x48", "apps", config.ICON_NAME + ".png")
 	if _, err := os.Stat(installed); err != nil {
 		t.Errorf("icon not installed at its own size: %v", err)
 	}
@@ -133,7 +136,7 @@ func TestInstallIconFilesByItsRealSize(t *testing.T) {
 	if icons := installIcons(root); icons != all {
 		t.Fatalf("got %+v, want %+v", icons, all)
 	}
-	if _, err := os.Stat(filepath.Join(data, "icons", "hicolor", "256x256", "apps", ICON_NAME + ".png")); err != nil {
+	if _, err := os.Stat(filepath.Join(data, "icons", "hicolor", "256x256", "apps", config.ICON_NAME + ".png")); err != nil {
 		t.Errorf("resized icon not installed: %v", err)
 	}
 	if _, err := os.Stat(installed); err == nil {
@@ -153,36 +156,36 @@ func TestPUGsEntryFallsBackToTheGameIcon(t *testing.T) {
 	data := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", data)
 	root := filepath.Join(t.TempDir(), "Tribes Ascend")
-	installUtilities(t, root, PLAY_NAME)
+	installUtilities(t, root, config.PLAY_NAME)
 	writeTestIcon(t, root, 32, 32)
 
-	if err := createShortcuts(&Logger{silent: true}, root, false); err != nil {
+	if err := createShortcuts(console.New(console.Options{Silent: true}), root, false); err != nil {
 		t.Fatalf("create shortcuts: %v", err)
 	}
-	entry, err := os.ReadFile(filepath.Join(root, SHORTCUT_NAME_PUG))
+	entry, err := os.ReadFile(filepath.Join(root, config.SHORTCUT_NAME_PUG))
 	if err != nil {
 		t.Fatalf("read PUGs entry: %v", err)
 	}
-	if !strings.Contains(string(entry), "Icon=" + PUGS_ICON_NAME + "\n") {
+	if !strings.Contains(string(entry), "Icon=" + config.PUGS_ICON_NAME + "\n") {
 		t.Errorf("got:\n%s\nwant the PUGs icon", entry)
 	}
 
 	// Utilities from before the PUGs icon existed: the entry borrows the game's icon rather
 	// than going without, and the other icons are unaffected.
-	if err := os.Remove(filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, PUGS_ICON_FILE)); err != nil {
+	if err := os.Remove(filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY, config.PUGS_ICON_FILE)); err != nil {
 		t.Fatalf("remove PUGs icon: %v", err)
 	}
-	if err := createShortcuts(&Logger{silent: true}, root, false); err != nil {
+	if err := createShortcuts(console.New(console.Options{Silent: true}), root, false); err != nil {
 		t.Fatalf("create shortcuts: %v", err)
 	}
-	entry, err = os.ReadFile(filepath.Join(root, SHORTCUT_NAME_PUG))
+	entry, err = os.ReadFile(filepath.Join(root, config.SHORTCUT_NAME_PUG))
 	if err != nil {
 		t.Fatalf("read PUGs entry: %v", err)
 	}
-	if !strings.Contains(string(entry), "Icon=" + ICON_NAME + "\n") {
+	if !strings.Contains(string(entry), "Icon=" + config.ICON_NAME + "\n") {
 		t.Errorf("got:\n%s\nwant the game's icon", entry)
 	}
-	if _, err := os.Stat(filepath.Join(data, "icons", "hicolor", "32x32", "apps", ICON_NAME + ".png")); err != nil {
+	if _, err := os.Stat(filepath.Join(data, "icons", "hicolor", "32x32", "apps", config.ICON_NAME + ".png")); err != nil {
 		t.Errorf("the game's icon wasn't installed: %v", err)
 	}
 }
@@ -190,7 +193,7 @@ func TestPUGsEntryFallsBackToTheGameIcon(t *testing.T) {
 // installUtilities creates empty stand-ins for the given installation utilities.
 func installUtilities(t *testing.T, root string, names ...string) {
 	t.Helper()
-	directory := filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY)
+	directory := filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY)
 	if err := os.MkdirAll(directory, os.FileMode(0755)); err != nil {
 		t.Fatalf("create utilities directory: %v", err)
 	}
@@ -218,13 +221,13 @@ func readEntry(t *testing.T, entry desktopEntry) string {
 func TestGameEntryOffersTheInstalledUtilities(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "Tribes Ascend")
 	// An installation whose utilities predate update: it must not be offered.
-	installUtilities(t, root, PLAY_NAME, VERIFY_NAME, UNINSTALL_NAME)
+	installUtilities(t, root, config.PLAY_NAME, config.VERIFY_NAME, config.UNINSTALL_NAME)
 
-	entry := readEntry(t, gameEntry(root, ICON_NAME))
+	entry := readEntry(t, gameEntry(root, config.ICON_NAME))
 	if !strings.Contains(entry, "Actions=verify;uninstall;\n") {
 		t.Errorf("got:\n%s\nwant actions for the installed utilities only", entry)
 	}
-	verify := quoteExecArgument(filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, VERIFY_NAME))
+	verify := quoteExecArgument(filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY, config.VERIFY_NAME))
 	want := "\n[Desktop Action verify]\nName=Verify Files\nExec=" + escapeDesktopValue(verify) + "\n"
 	if !strings.Contains(entry, want) {
 		t.Errorf("got:\n%s\nwant a group for the verify action of:\n%s", entry, want)
@@ -241,20 +244,20 @@ func TestGameEntryOffersTheInstalledUtilities(t *testing.T) {
 func TestCreateShortcutsWritesAnEntryPerLoginServer(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	root := filepath.Join(t.TempDir(), "Tribes Ascend")
-	installUtilities(t, root, PLAY_NAME)
+	installUtilities(t, root, config.PLAY_NAME)
 
-	if err := createShortcuts(&Logger{silent: true}, root, false); err != nil {
+	if err := createShortcuts(console.New(console.Options{Silent: true}), root, false); err != nil {
 		t.Fatalf("create shortcuts: %v", err)
 	}
 
-	launcher := quoteExecArgument(filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, PLAY_NAME))
+	launcher := quoteExecArgument(filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY, config.PLAY_NAME))
 	cases := []struct {
 		file string
 		exec string
 	}{
 		// The main entry leaves the choice of server to the play utility.
-		{SHORTCUT_NAME_MAIN, launcher},
-		{SHORTCUT_NAME_PUG, launcher + " " + quoteExecArgument("-hostx=" + LOGIN_SERVER_PUG)},
+		{config.SHORTCUT_NAME_MAIN, launcher},
+		{config.SHORTCUT_NAME_PUG, launcher + " " + quoteExecArgument("-hostx=" + config.LOGIN_SERVER_PUG)},
 	}
 	for _, c := range cases {
 		content, err := os.ReadFile(filepath.Join(root, c.file))
@@ -282,7 +285,7 @@ func isolateHome(t *testing.T) {
 // expectGameEntries checks whether a directory holds the game's entries, one for each login server.
 func expectGameEntries(t *testing.T, directory string, want bool) {
 	t.Helper()
-	for _, name := range []string{SHORTCUT_NAME_MAIN, SHORTCUT_NAME_PUG} {
+	for _, name := range []string{config.SHORTCUT_NAME_MAIN, config.SHORTCUT_NAME_PUG} {
 		path := filepath.Join(directory, name)
 		_, err := os.Stat(path)
 		if want && err != nil {
@@ -299,9 +302,9 @@ func TestShortcutsGoInTheMenuWhetherOrNotOnTheDesktop(t *testing.T) {
 		t.Run(fmt.Sprintf("desktop=%t", desktop), func(t *testing.T) {
 			isolateHome(t)
 			root := filepath.Join(t.TempDir(), "Tribes Ascend")
-			installUtilities(t, root, PLAY_NAME)
+			installUtilities(t, root, config.PLAY_NAME)
 
-			if err := createShortcuts(&Logger{silent: true}, root, desktop); err != nil {
+			if err := createShortcuts(console.New(console.Options{Silent: true}), root, desktop); err != nil {
 				t.Fatalf("create shortcuts: %v", err)
 			}
 			// The choice only covers the desktop. The menu is where the game is looked for.
@@ -320,12 +323,12 @@ func TestShortcutsGoInTheMenuWhetherOrNotOnTheDesktop(t *testing.T) {
 
 func TestOnlyTheGameEntryClaimsTheGameWindow(t *testing.T) {
 	root := t.TempDir()
-	if entry := readEntry(t, gameEntry(root, ICON_NAME)); !strings.Contains(entry, "StartupWMClass=" + GAME_BINARY_NAME + "\n") {
+	if entry := readEntry(t, gameEntry(root, config.ICON_NAME)); !strings.Contains(entry, "StartupWMClass=" + config.GAME_BINARY_NAME + "\n") {
 		t.Errorf("got:\n%s\nwant the game entry tied to the game's window", entry)
 	}
 	// A utility's window is a dialog, so an entry waiting for the game's window would leave
 	// the desktop showing it as loading until it gave up.
-	utility := VERIFY_UTILITY.entry(root, ICON_NAME)
+	utility := VERIFY_UTILITY.entry(root, config.ICON_NAME)
 	if entry := readEntry(t, utility); strings.Contains(entry, "StartupWMClass=") {
 		t.Errorf("got:\n%s\nwant no window class for a utility's entry", entry)
 	}
@@ -334,17 +337,17 @@ func TestOnlyTheGameEntryClaimsTheGameWindow(t *testing.T) {
 func TestUninstallEntryRunsTheUninstallUtility(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	root := filepath.Join(t.TempDir(), "Tribes Ascend")
-	installUtilities(t, root, CLI_NAME, UNINSTALL_NAME)
+	installUtilities(t, root, config.CLI_NAME, config.UNINSTALL_NAME)
 
 	if err := createUninstallShortcut(root); err != nil {
 		t.Fatalf("create uninstall shortcut: %v", err)
 	}
-	content, err := os.ReadFile(filepath.Join(root, UNINSTALL_SHORTCUT_NAME))
+	content, err := os.ReadFile(filepath.Join(root, config.UNINSTALL_SHORTCUT_NAME))
 	if err != nil {
 		t.Fatalf("read uninstall entry: %v", err)
 	}
 	entry := string(content)
-	uninstaller := quoteExecArgument(filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, UNINSTALL_NAME))
+	uninstaller := quoteExecArgument(filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY, config.UNINSTALL_NAME))
 	if !strings.Contains(entry, "Exec=" + escapeDesktopValue(uninstaller) + "\n") || !strings.Contains(entry, "Terminal=false\n") {
 		t.Errorf("got:\n%s\nwant the uninstall utility, without a terminal", entry)
 	}
@@ -354,17 +357,17 @@ func TestUninstallEntryFallsBackToTheCLI(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	root := filepath.Join(t.TempDir(), "Tribes Ascend")
 	// Utilities from before the uninstall utility existed.
-	installUtilities(t, root, CLI_NAME)
+	installUtilities(t, root, config.CLI_NAME)
 
 	if err := createUninstallShortcut(root); err != nil {
 		t.Fatalf("create uninstall shortcut: %v", err)
 	}
-	content, err := os.ReadFile(filepath.Join(root, UNINSTALL_SHORTCUT_NAME))
+	content, err := os.ReadFile(filepath.Join(root, config.UNINSTALL_SHORTCUT_NAME))
 	if err != nil {
 		t.Fatalf("read uninstall entry: %v", err)
 	}
 	entry := string(content)
-	cli := quoteExecArgument(filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, CLI_NAME))
+	cli := quoteExecArgument(filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY, config.CLI_NAME))
 	if !strings.Contains(entry, "Exec=" + escapeDesktopValue(cli) + " uninstall") || !strings.Contains(entry, "Terminal=true\n") {
 		t.Errorf("got:\n%s\nwant the CLI, in a terminal", entry)
 	}

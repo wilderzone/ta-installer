@@ -16,10 +16,10 @@ import (
 // the prefix by the same two stages, without the elevation - and the overrides that make the
 // game prefer them go in WINEDLLOVERRIDES at launch, rather than being written into the
 // prefix, so they stay reversible.
-func prerequisites(ctx context.Context, logger *Logger, arguments arguments) error {
-	err := downloadRuntime(ctx, logger, arguments.path)
+func prerequisites(ctx context.Context, console *Console, arguments arguments) error {
+	err := downloadRuntime(ctx, console, arguments.path)
 	if err != nil {
 		return err
 	}
-	return ensureRuntime(ctx, logger, arguments.path)
+	return ensureRuntime(ctx, console, arguments.path)
 }

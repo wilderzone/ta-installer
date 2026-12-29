@@ -7,27 +7,20 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-)
 
-const RUNTIME_DIRECTORY = "Runtime"
-const PREFIX_DIRECTORY = "Prefix"
-const UMU_DIRECTORY = "umu"
-const UMU_EXECUTABLE = "umu-run"
+	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/installation"
+)
 
 // The Windows user that Proton runs every game as, whoever is logged in.
 const PROTON_USER = "steamuser"
 
-// The identifier umu uses to look up per-game fixes. Tribes: Ascend's Steam application ID
-// opts the standalone build into the same Proton fixes the Steam release gets. If those
-// fixes ever do something the standalone build dislikes, "umu-default" turns them off.
-const UMU_GAME_ID = "umu-17080"
-
 func runtimeDirectory(game string) string {
-	return filepath.Join(game, RUNTIME_DIRECTORY)
+	return filepath.Join(game, config.RUNTIME_DIRECTORY)
 }
 
 func prefixDirectory(game string) string {
-	return filepath.Join(game, PREFIX_DIRECTORY)
+	return filepath.Join(game, config.PREFIX_DIRECTORY)
 }
 
 // documentsDirectory returns the documents directory the game sees: the one inside the
@@ -37,7 +30,7 @@ func documentsDirectory(game string) (string, error) {
 }
 
 func umuExecutable(game string) string {
-	return filepath.Join(runtimeDirectory(game), UMU_DIRECTORY, UMU_EXECUTABLE)
+	return filepath.Join(runtimeDirectory(game), config.UMU_EXECUTABLE)
 }
 
 // protonDirectory finds the unpacked Proton build inside the runtime directory. The build is
@@ -76,7 +69,7 @@ func windowsPath(path string) string {
 // has no way to repair itself.
 func runtimeEnvironment(game string, proton string) []string {
 	return []string{
-		"GAMEID=" + UMU_GAME_ID,
+		"GAMEID=" + config.UMU_GAME_ID,
 		"STORE=none",
 		"PROTONPATH=" + proton,
 		"WINEPREFIX=" + prefixDirectory(game),
@@ -151,14 +144,14 @@ func prepareRuntime(game string, log io.Writer) error {
 // launchGame starts the game inside the compatibility layer, which must have been set up
 // already (see prepareRuntime), and waits for it to exit.
 func launchGame(game string, loginServer string, log io.Writer) error {
-	working := binariesDirectory(game)
-	err := os.MkdirAll(filepath.Join(game, LOGS_DIRECTORY), os.FileMode(0755))
+	working := installation.BinariesDirectory(game)
+	err := os.MkdirAll(filepath.Join(game, config.LOGS_DIRECTORY), os.FileMode(0755))
 	if err != nil {
 		return fmt.Errorf("create the logs directory: %w", err)
 	}
 
 	arguments := gameArguments(loginServer)
-	command, err := runtimeCommand(game, log, filepath.Join(working, GAME_BINARY_NAME), arguments...)
+	command, err := runtimeCommand(game, log, filepath.Join(working, config.GAME_BINARY_NAME), arguments...)
 	if err != nil {
 		return err
 	}

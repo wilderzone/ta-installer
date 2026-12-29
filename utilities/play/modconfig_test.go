@@ -8,11 +8,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"wilderzone.org/tai/internal/assets"
 )
 
 // configGame creates an installation with Ubermenu's config.lua and one route, as the given
 // version of their contents, and returns it with its manifest.
-func configGame(t *testing.T, version string) (string, installedManifest) {
+func configGame(t *testing.T, version string) (string, assets.Manifest) {
 	t.Helper()
 	game := t.TempDir()
 	return game, configManifest(t, game, version)
@@ -20,7 +22,7 @@ func configGame(t *testing.T, version string) (string, installedManifest) {
 
 // configManifest writes the given version of the installation's config files, and returns
 // the manifest that lists them.
-func configManifest(t *testing.T, game string, version string) installedManifest {
+func configManifest(t *testing.T, game string, version string) assets.Manifest {
 	t.Helper()
 	files := map[string]string{
 		"Mods/Ubermenu/config.lua": "require(\"presets/ubermenu/preset\") -- " + version,
@@ -30,9 +32,9 @@ func configManifest(t *testing.T, game string, version string) installedManifest
 		writeFile(t, filepath.Join(game, path), contents)
 	}
 
-	return installedManifest{Assets: []manifestAsset{
-		{Name: "Ubermenu", Destination: "/Mods/Ubermenu", Files: []manifestFile{{checksum(files["Mods/Ubermenu/config.lua"]), "config.lua"}}},
-		{Name: "Routes", Destination: "/Routes", Files: []manifestFile{{checksum(files["Routes/arx.route"]), "arx.route"}}},
+	return assets.Manifest{Assets: []assets.Asset{
+		{Name: "Ubermenu", Destination: "/Mods/Ubermenu", Files: []assets.File{{Checksum: checksum(files["Mods/Ubermenu/config.lua"]), File: "config.lua"}}},
+		{Name: "Routes", Destination: "/Routes", Files: []assets.File{{Checksum: checksum(files["Routes/arx.route"]), File: "arx.route"}}},
 	}}
 }
 

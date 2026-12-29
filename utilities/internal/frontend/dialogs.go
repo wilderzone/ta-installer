@@ -5,15 +5,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 
 	"github.com/ncruces/zenity"
+	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/protocol"
+	"wilderzone.org/tai/internal/runlog"
 )
-
-// CANCEL_COMMAND asks the CLI to stop at its next safe point, when written to its standard
-// input. See "Interrupting a run" in the CLI's documentation.
-const CANCEL_COMMAND = "cancel"
 
 // MAX_LINE_LENGTH bounds a single line of the CLI's output.
 const MAX_LINE_LENGTH = 1024 * 1024
@@ -141,19 +142,7 @@ func execute(found Installation, utility Utility, visible bool, stopIfShort bool
 	}
 
 	log := openLog(found, utility)
-	report.log = log.path
-
-	removed, err := removeOldLogs(found, utility)
-	if err != nil {
-		log.write(fmt.Sprintf("Failed to remove old log files: %s", err))
-	}
-	if len(removed) != 0 {
-		plural := "files"
-		if len(removed) == 1 {
-			plural = "file"
-		}
-		log.write(fmt.Sprintf("Removed old log %s:\n\t%s", plural, strings.Join(removed[:], "\n\t")))
-	}
+	report.log = log.Path
 
 	// `-v` adds details to the log that the CLI otherwise hides.
 	arguments := []string{utility.Command, "-m", "-p", "-y", "-v", "--path=" + found.Game}
@@ -166,8 +155,8 @@ func execute(found Installation, utility Utility, visible bool, stopIfShort bool
 		if dialog != nil {
 			_ = dialog.Close()
 		}
-		log.write(err.Error())
-		log.close()
+		log.WriteLine(err.Error())
+		log.Close()
 		report.err = err
 		report.outcome.fail(utility.Failure + "\n\n" + err.Error())
 		return report
@@ -188,7 +177,7 @@ func execute(found Installation, utility Utility, visible bool, stopIfShort bool
 					running = false
 					break
 				}
-				log.write(l.readable())
+				log.WriteLine(readable(l))
 				outcome.observe(l)
 				if dialog != nil && !cancelled && view.apply(l) {
 					_ = dialog.Text(view.text)
@@ -200,7 +189,7 @@ func execute(found Installation, utility Utility, visible bool, stopIfShort bool
 				// Ask the CLI to stop, and keep reading until it does, so it can say how to resume.
 				closed = nil
 				cancelled = true
-				log.write("Cancelled by the user.")
+				log.WriteLine("Cancelled by the user.")
 				run.cancel()
 				stopping = stoppingDialog(utility)
 		}
@@ -213,7 +202,7 @@ func execute(found Installation, utility Utility, visible bool, stopIfShort bool
 	if stopping != nil {
 		_ = stopping.Close()
 	}
-	log.close()
+	log.Close()
 
 	if report.Complete() && utility.Complete != nil {
 		utility.Complete(found)
@@ -221,19 +210,28 @@ func execute(found Installation, utility Utility, visible bool, stopIfShort bool
 	return report
 }
 
+// openLog starts the log for a run of the utility.
+func openLog(found Installation, utility Utility) *runlog.Log {
+	// A log kept open inside the installation would hinder uninstallation.
+	if utility.TemporaryLog {
+		return runlog.Create(filepath.Join(os.TempDir(), "tai-" + utility.Command + runlog.EXTENSION))
+	}
+	return runlog.Open(found.Game, utility.Command)
+}
+
 // cliRun is the CLI running a subcommand for a utility, with its output read as it arrives.
 type cliRun struct {
 	command  *exec.Cmd
 	stdin    io.WriteCloser
 	// Each of the CLI's output lines, closed once its output ends.
-	lines    chan line
+	lines    chan protocol.Line
 	// The messages of the errors the CLI reported, sent once its standard error ends.
 	failures chan []string
 }
 
 // startCLI starts the CLI with the given arguments, recording the run in the log.
-func startCLI(found Installation, arguments []string, log *runLog) (*cliRun, error) {
-	log.write(found.CLI + " " + strings.Join(arguments, " "))
+func startCLI(found Installation, arguments []string, log *runlog.Log) (*cliRun, error) {
+	log.WriteLine(found.CLI + " " + strings.Join(arguments, " "))
 	command := exec.Command(found.CLI, arguments...)
 	hideWindow(command)
 	stdin, stdout, stderr, err := pipes(command)
@@ -248,7 +246,7 @@ func startCLI(found Installation, arguments []string, log *runLog) (*cliRun, err
 	run := &cliRun{
 		command:  command,
 		stdin:    stdin,
-		lines:    make(chan line),
+		lines:    make(chan protocol.Line),
 		failures: make(chan []string, 1),
 	}
 	go readOutput(stdout, run.lines)
@@ -258,18 +256,18 @@ func startCLI(found Installation, arguments []string, log *runLog) (*cliRun, err
 
 // cancel asks the CLI to stop at its next safe point.
 func (r *cliRun) cancel() {
-	_, _ = io.WriteString(r.stdin, CANCEL_COMMAND + "\n")
+	_, _ = io.WriteString(r.stdin, protocol.CANCEL_COMMAND + "\n")
 }
 
 // wait waits for the CLI to exit, once all of its output has been read, and records the
 // errors it reported in the outcome.
-func (r *cliRun) wait(o *outcome, utility Utility, log *runLog) error {
+func (r *cliRun) wait(o *outcome, utility Utility, log *runlog.Log) error {
 	for _, message := range <-r.failures {
 		o.fail(message)
 	}
 	err := r.command.Wait()
 	if err != nil {
-		log.write(fmt.Sprintf("%s %s: %s", CLI_NAME, utility.Command, err.Error()))
+		log.WriteLine(fmt.Sprintf("%s %s: %s", config.CLI_NAME, utility.Command, err.Error()))
 	}
 	return err
 }
@@ -293,14 +291,14 @@ func pipes(command *exec.Cmd) (io.WriteCloser, io.ReadCloser, io.ReadCloser, err
 
 // readOutput sends each of the CLI's output lines to `lines`, and closes it once the CLI's
 // output ends. A line that isn't JSON is passed on as a message of its own.
-func readOutput(stdout io.Reader, lines chan<- line) {
+func readOutput(stdout io.Reader, lines chan<- protocol.Line) {
 	defer close(lines)
 	scanner := bufio.NewScanner(stdout)
 	scanner.Buffer(nil, MAX_LINE_LENGTH)
 	for scanner.Scan() {
-		l := line{}
+		l := protocol.Line{}
 		if json.Unmarshal(scanner.Bytes(), &l) != nil {
-			l = line{Message: scanner.Text()}
+			l = protocol.Line{Message: scanner.Text()}
 		}
 		lines <- l
 	}
@@ -311,18 +309,18 @@ func readOutput(stdout io.Reader, lines chan<- line) {
 //
 // The CLI reports its errors as JSON, but its verbose details are plain text, so both are
 // expected here.
-func readErrors(stderr io.Reader, log *runLog, failures chan<- []string) {
+func readErrors(stderr io.Reader, log *runlog.Log, failures chan<- []string) {
 	messages := []string{}
 	scanner := bufio.NewScanner(stderr)
 	scanner.Buffer(nil, MAX_LINE_LENGTH)
 	for scanner.Scan() {
-		l := line{}
-		if json.Unmarshal(scanner.Bytes(), &l) == nil && l.Type == "ERROR" {
+		l := protocol.Line{}
+		if json.Unmarshal(scanner.Bytes(), &l) == nil && l.Type == protocol.ERROR.Type {
 			messages = append(messages, l.Message)
-			log.write(l.Message)
+			log.WriteLine(l.Message)
 			continue
 		}
-		log.write(scanner.Text())
+		log.WriteLine(scanner.Text())
 	}
 	failures <- messages
 }

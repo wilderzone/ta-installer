@@ -6,19 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-)
 
-func TestChecksumReaderKnownVector(t *testing.T) {
-	// SHA-256 of "abc" is a well-known test vector.
-	const want = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-	got, err := checksumReader(strings.NewReader("abc"))
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if got != want {
-		t.Errorf("checksum = %q, want %q", got, want)
-	}
-}
+	"wilderzone.org/tai/internal/files"
+)
 
 func TestDescribeCounts(t *testing.T) {
 	results := []FileResult{
@@ -37,7 +27,7 @@ func TestVerifyAssetDetectsCorruptAndMissing(t *testing.T) {
 	writeFile(t, filepath.Join(root, "good.txt"), "hello")
 	writeFile(t, filepath.Join(root, "bad.txt"), "actual contents")
 
-	goodSum, err := checksumReader(strings.NewReader("hello"))
+	goodSum, err := files.Checksum(strings.NewReader("hello"))
 	if err != nil {
 		t.Fatal(err)
 	}

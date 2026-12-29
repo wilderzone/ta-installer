@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"wilderzone.org/tai-utilities/internal/frontend"
+	"wilderzone.org/tai/utilities/internal/frontend"
 )
 
 func main() {

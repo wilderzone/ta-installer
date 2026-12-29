@@ -11,25 +11,21 @@ import (
 	"strings"
 
 	"wilderzone.org/tai/internal/assets"
+	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/protocol"
 )
-
-// The compatibility runtime lives inside the installation, so that uninstalling the game
-// is still "remove one directory" and so that each installation pins the runtime it was
-// tested against. What it takes to *run* the game through it belongs to the play utility;
-// the installer only puts it there and keeps it healthy.
-const RUNTIME_DIRECTORY = "Runtime"
 
 // runtimeDirectory returns the directory the compatibility runtime is unpacked into.
 func runtimeDirectory(root string) string {
-	return filepath.Join(root, RUNTIME_DIRECTORY)
+	return filepath.Join(root, config.RUNTIME_DIRECTORY)
 }
 
 // runtimeIsMissing reports whether the compatibility runtime is absent. It mirrors
 // installationUtilitiesAreMissing: cheap, and only ever used to decide whether to fetch it,
 // never to declare an installation broken.
 func runtimeIsMissing(root string) bool {
-	for _, file := range COMPATIBILITY_RUNTIME.Files {
-		if !fileExists(filepath.Join(root, COMPATIBILITY_RUNTIME.Destination, file.File)) {
+	for _, file := range config.COMPATIBILITY_RUNTIME.Files {
+		if !fileExists(filepath.Join(root, config.COMPATIBILITY_RUNTIME.Destination, file.File)) {
 			return true
 		}
 	}
@@ -42,26 +38,26 @@ func runtimeIsMissing(root string) bool {
 //
 // Unlike the utilities, it's measured, because half a gigabyte behind a bare spinner looks like
 // a hang.
-func downloadRuntime(ctx context.Context, logger *Logger, root string) error {
+func downloadRuntime(ctx context.Context, console *Console, root string) error {
 	if !runtimeIsMissing(root) {
 		return nil
 	}
 
-	logger.log(RUNTIME_DOWNLOADING)
-	counter := logger.count(1, "Downloading")
-	defer counter.done()
-	progress := counter.measure(COMPATIBILITY_RUNTIME.PackedSize)
+	console.Log(protocol.RUNTIME_DOWNLOADING)
+	counter := console.Count(1, "Downloading")
+	defer counter.Done()
+	progress := counter.Measure(config.COMPATIBILITY_RUNTIME.PackedSize)
 
-	err := download(ctx, DEFAULT_REPO, root, COMPATIBILITY_RUNTIME, progress)
+	err := download(ctx, config.DEFAULT_REPO, root, config.COMPATIBILITY_RUNTIME, progress)
 	if err != nil {
 		if cancelled := ctx.Err(); cancelled != nil {
 			return cancelled
 		}
-		counter.next(COMPATIBILITY_RUNTIME.Name + ": " + logger.colour("Failed", RED))
+		counter.Next(config.COMPATIBILITY_RUNTIME.Name + ": " + console.Red("Failed"))
 		return userErrorf(err, "Couldn't download the compatibility layer, so the game won't be able to start.")
 	}
 
-	counter.next(COMPATIBILITY_RUNTIME.Name + ": " + logger.colour("Downloaded", GREEN))
+	counter.Next(config.COMPATIBILITY_RUNTIME.Name + ": " + console.Green("Downloaded"))
 	return nil
 }
 
@@ -69,17 +65,17 @@ func downloadRuntime(ctx context.Context, logger *Logger, root string) error {
 // CDN, and replaces it if the user agrees. Like verifyUtilities it never returns an error:
 // the game files have already been verified by the time it runs, so a missing network is
 // reported and swallowed rather than failing the whole command.
-func verifyRuntime(ctx context.Context, logger *Logger, arguments arguments) {
+func verifyRuntime(ctx context.Context, console *Console, arguments arguments) {
 	if runtimeIsMissing(arguments.path) {
-		logger.log(RUNTIME_MISSING)
+		console.Log(protocol.RUNTIME_MISSING)
 		return
 	}
 
-	asset, err := getPublishedAsset(ctx, DEFAULT_REPO, RUNTIME_CHECKSUMS_SOURCE, COMPATIBILITY_RUNTIME)
+	asset, err := getPublishedAsset(ctx, config.DEFAULT_REPO, config.RUNTIME_CHECKSUMS_SOURCE, config.COMPATIBILITY_RUNTIME)
 	if err != nil {
 		// A cancelled run reports the interruption itself; this wasn't skipped.
 		if ctx.Err() == nil {
-			logger.log(RUNTIME_CHECK_SKIPPED, err.Error())
+			console.Log(protocol.RUNTIME_CHECK_SKIPPED, err.Error())
 		}
 		return
 	}
@@ -89,12 +85,12 @@ func verifyRuntime(ctx context.Context, logger *Logger, arguments arguments) {
 		return
 	}
 	if len(damaged) == 0 {
-		logger.log(RUNTIME_VERIFIED)
+		console.Log(protocol.RUNTIME_VERIFIED)
 		return
 	}
-	logger.log(RUNTIME_DAMAGED, assets.Describe(damaged))
+	console.Log(protocol.RUNTIME_DAMAGED, assets.Describe(damaged))
 
-	proceed := arguments.yes || logger.prompt(PROMPT_PROCEED)
+	proceed := arguments.yes || console.Prompt(protocol.PROMPT_PROCEED)
 	if !proceed {
 		return
 	}
@@ -104,15 +100,15 @@ func verifyRuntime(ctx context.Context, logger *Logger, arguments arguments) {
 	// keeps a newly pinned build from being unpacked alongside the one it replaces.
 	err = os.RemoveAll(runtimeDirectory(arguments.path))
 	if err != nil {
-		logger.detail("remove the old compatibility layer", err)
+		console.Detail("remove the old compatibility layer", err)
 		return
 	}
-	err = downloadRuntime(ctx, logger, arguments.path)
+	err = downloadRuntime(ctx, console, arguments.path)
 	if err != nil {
-		logger.detail("replace the compatibility layer", err)
+		console.Detail("replace the compatibility layer", err)
 		return
 	}
-	logger.log(RUNTIME_REPAIRED)
+	console.Log(protocol.RUNTIME_REPAIRED)
 }
 
 // ensureRuntime has the compatibility layer prepared, by asking the play utility to do it.
@@ -125,28 +121,28 @@ func verifyRuntime(ctx context.Context, logger *Logger, arguments arguments) {
 //
 // A failure here is reported but not fatal. The runtime is installed either way, and the
 // launcher prepares the prefix itself on first launch if this didn't get to it.
-func ensureRuntime(ctx context.Context, logger *Logger, root string) error {
-	launcher := filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, PLAY_NAME)
+func ensureRuntime(ctx context.Context, console *Console, root string) error {
+	launcher := filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY, config.PLAY_NAME)
 	if !fileExists(launcher) {
-		logger.detail("prepare the compatibility layer", fmt.Errorf("%s isn't installed", PLAY_NAME))
+		console.Detail("prepare the compatibility layer", fmt.Errorf("%s isn't installed", config.PLAY_NAME))
 		return nil
 	}
 
-	logger.log(RUNTIME_PREPARING)
+	console.Log(protocol.RUNTIME_PREPARING)
 	command := exec.CommandContext(ctx, launcher, "-prepare")
-	spinner := logger.spin("")
+	spinner := console.Spin("")
 	output, err := command.CombinedOutput()
-	spinner.stop()
+	spinner.Stop()
 	if cancelled := ctx.Err(); cancelled != nil {
 		return cancelled
 	}
 	if err != nil {
-		logger.detail("prepare the compatibility layer", fmt.Errorf("%w: %s", err, strings.TrimSpace(string(output))))
-		logger.log(RUNTIME_PREPARE_FAILED)
+		console.Detail("prepare the compatibility layer", fmt.Errorf("%w: %s", err, strings.TrimSpace(string(output))))
+		console.Log(protocol.RUNTIME_PREPARE_FAILED)
 		return nil
 	}
 
-	logger.log(RUNTIME_READY)
+	console.Log(protocol.RUNTIME_READY)
 	return nil
 }
 
@@ -154,7 +150,7 @@ func ensureRuntime(ctx context.Context, logger *Logger, root string) error {
 // layer working, before TAI commits to a multi-gigabyte download.
 //
 // Returns true if the preflight check was successful.
-func preflight(logger *Logger) bool {
+func preflight(console *Console) bool {
 	problems := []string{}
 
 	// DXVK translates the game's Direct3D 9 calls to Vulkan, and the game is a 32-bit
@@ -189,7 +185,7 @@ func preflight(logger *Logger) bool {
 		return true
 	}
 
-	logger.log(RUNTIME_CHECK_FAILED, strings.Join(problems, ", "))
+	console.Log(protocol.RUNTIME_CHECK_FAILED, strings.Join(problems, ", "))
 
 	// The command is named, never run. Installing these means driving the system's package
 	// manager as root, over a matrix of distributions and drivers where the wrong guess
@@ -198,9 +194,9 @@ func preflight(logger *Logger) bool {
 	// longer than anyone, also only tells the user what's missing.
 	if !drivers.hardware32 {
 		if command := driverInstructions(drivers, distribution()); command != "" {
-			logger.log(RUNTIME_DRIVERS_HINT, command)
+			console.Log(protocol.RUNTIME_DRIVERS_HINT, command)
 			// Sent again as an event, so an interface can offer the command to be copied.
-			logger.event(RUNTIME_DRIVERS_HINT, command)
+			console.Event(protocol.RUNTIME_DRIVERS_HINT, command)
 		}
 	}
 

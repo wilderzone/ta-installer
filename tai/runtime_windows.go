@@ -9,9 +9,9 @@ import "context"
 // TAI commits to a multi-gigabyte download.
 //
 // Returns true if the preflight check was successful.
-func preflight(logger *Logger) bool {
+func preflight(console *Console) bool {
 	return true
 }
 
 // verifyRuntime checks the compatibility layer against its published checksums.
-func verifyRuntime(ctx context.Context, logger *Logger, arguments arguments) {}
+func verifyRuntime(ctx context.Context, console *Console, arguments arguments) {}

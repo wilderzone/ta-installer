@@ -1,7 +1,9 @@
-package main
+// Package winshell has what the CLI and the installation utilities need from the Windows Shell.
+package winshell
 
 import (
 	"fmt"
+	"runtime"
 	"syscall"
 	"unsafe"
 
@@ -10,9 +12,6 @@ import (
 
 // The Windows Shell's shortcut object, and the two of its interfaces used here: the shortcut
 // file, and the properties stored in it.
-//
-// The play utility reads these properties back, with its own copy of this plumbing in
-// utilities/play/appid_windows.go.
 var CLSID_SHELL_LINK = windows.GUID{Data1: 0x00021401, Data2: 0x0000, Data3: 0x0000, Data4: [8]byte{0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46}}
 var IID_PERSIST_FILE = windows.GUID{Data1: 0x0000010B, Data2: 0x0000, Data3: 0x0000, Data4: [8]byte{0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46}}
 var IID_PROPERTY_STORE = windows.GUID{Data1: 0x886D8EEB, Data2: 0x8CF2, Data3: 0x4446, Data4: [8]byte{0x8D, 0x02, 0xCD, 0xBA, 0x1D, 0xBD, 0xCF, 0x99}}
@@ -52,7 +51,9 @@ const (
 	PROPERTY_STORE_COMMIT    = 7
 )
 
-var procCoCreateInstance = windows.NewLazySystemDLL("ole32.dll").NewProc("CoCreateInstance")
+var ole32 = windows.NewLazySystemDLL("ole32.dll")
+var procCoCreateInstance = ole32.NewProc("CoCreateInstance")
+var procPropVariantClear = ole32.NewProc("PropVariantClear")
 
 // comObject is a COM interface pointer, whose first word points to the interface's method
 // table. The table is declared larger than any interface used here needs, and only the
@@ -122,51 +123,79 @@ func openShortcut(path string, mode uint32) (*comObject, error) {
 	return file, nil
 }
 
-// setShortcutAppID gives a shortcut an AppUserModelID (System.AppUserModel.ID). Windows uses
-// it to tie a running program's windows back to the shortcut, so that they share a taskbar
-// button, and pinning the program pins the shortcut.
-//
-// COM is per-thread, so the caller has to keep its goroutine locked to its thread.
-func setShortcutAppID(path string, appID string) error {
+// withShortcut opens a shortcut file and the properties stored in it, for as long as it takes to
+// run `use`.
+func withShortcut(path string, mode uint32, use func(file *comObject, properties *comObject) error) error {
+	// COM is per-thread, so this goroutine has to stay on the thread it's initialised on.
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
 	uninitialise, err := initialiseCOM()
 	if err != nil {
 		return fmt.Errorf("initialise COM: %w", err)
 	}
 	defer uninitialise()
 
-	file, err := openShortcut(path, STGM_READWRITE)
+	file, err := openShortcut(path, mode)
 	if err != nil {
 		return err
 	}
 	defer file.release()
-	store, err := file.queryInterface(&IID_PROPERTY_STORE)
+	properties, err := file.queryInterface(&IID_PROPERTY_STORE)
 	if err != nil {
 		return fmt.Errorf("open the properties of %s: %w", path, err)
 	}
-	defer store.release()
+	defer properties.release()
+	return use(file, properties)
+}
 
-	value, err := windows.UTF16PtrFromString(appID)
-	if err != nil {
-		return err
-	}
-	variant := propVariant{kind: VT_LPWSTR, value: value}
-	hr, _, _ := syscall.SyscallN(store.methods[PROPERTY_STORE_SET_VALUE], uintptr(unsafe.Pointer(store)), uintptr(unsafe.Pointer(&PKEY_APP_USER_MODEL_ID)), uintptr(unsafe.Pointer(&variant)))
-	if err := hresultError(hr); err != nil {
-		return fmt.Errorf("set the AppUserModelID of %s: %w", path, err)
-	}
-	hr, _, _ = syscall.SyscallN(store.methods[PROPERTY_STORE_COMMIT], uintptr(unsafe.Pointer(store)))
-	if err := hresultError(hr); err != nil {
-		return fmt.Errorf("set the AppUserModelID of %s: %w", path, err)
-	}
+// ShortcutAppID reads a shortcut's AppUserModelID (System.AppUserModel.ID). A shortcut
+// without one reads as empty.
+func ShortcutAppID(path string) (string, error) {
+	appID := ""
+	err := withShortcut(path, STGM_READ, func(_ *comObject, properties *comObject) error {
+		var variant propVariant
+		hr, _, _ := syscall.SyscallN(properties.methods[PROPERTY_STORE_GET_VALUE], uintptr(unsafe.Pointer(properties)), uintptr(unsafe.Pointer(&PKEY_APP_USER_MODEL_ID)), uintptr(unsafe.Pointer(&variant)))
+		if err := hresultError(hr); err != nil {
+			return fmt.Errorf("read the AppUserModelID of %s: %w", path, err)
+		}
+		// Free whatever the property store put in the variant.
+		defer syscall.SyscallN(procPropVariantClear.Addr(), uintptr(unsafe.Pointer(&variant)))
+		if variant.kind == VT_LPWSTR && variant.value != nil {
+			appID = windows.UTF16PtrToString(variant.value)
+		}
+		return nil
+	})
+	return appID, err
+}
 
-	// Overwrite the file.
+// SetShortcutAppID gives a shortcut an AppUserModelID (System.AppUserModel.ID). Windows uses
+// it to tie a running program's windows back to the shortcut, so that they share a taskbar
+// button, and pinning the program pins the shortcut.
+func SetShortcutAppID(path string, appID string) error {
 	name, err := windows.UTF16PtrFromString(path)
 	if err != nil {
 		return err
 	}
-	hr, _, _ = syscall.SyscallN(file.methods[PERSIST_FILE_SAVE], uintptr(unsafe.Pointer(file)), uintptr(unsafe.Pointer(name)), 1)
-	if err := hresultError(hr); err != nil {
-		return fmt.Errorf("save %s: %w", path, err)
+	value, err := windows.UTF16PtrFromString(appID)
+	if err != nil {
+		return err
 	}
-	return nil
+	return withShortcut(path, STGM_READWRITE, func(file *comObject, properties *comObject) error {
+		variant := propVariant{kind: VT_LPWSTR, value: value}
+		hr, _, _ := syscall.SyscallN(properties.methods[PROPERTY_STORE_SET_VALUE], uintptr(unsafe.Pointer(properties)), uintptr(unsafe.Pointer(&PKEY_APP_USER_MODEL_ID)), uintptr(unsafe.Pointer(&variant)))
+		if err := hresultError(hr); err != nil {
+			return fmt.Errorf("set the AppUserModelID of %s: %w", path, err)
+		}
+		hr, _, _ = syscall.SyscallN(properties.methods[PROPERTY_STORE_COMMIT], uintptr(unsafe.Pointer(properties)))
+		if err := hresultError(hr); err != nil {
+			return fmt.Errorf("set the AppUserModelID of %s: %w", path, err)
+		}
+
+		// Overwrite the file.
+		hr, _, _ = syscall.SyscallN(file.methods[PERSIST_FILE_SAVE], uintptr(unsafe.Pointer(file)), uintptr(unsafe.Pointer(name)), 1)
+		if err := hresultError(hr); err != nil {
+			return fmt.Errorf("save %s: %w", path, err)
+		}
+		return nil
+	})
 }
