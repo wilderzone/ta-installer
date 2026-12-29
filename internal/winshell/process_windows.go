@@ -4,7 +4,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"syscall"
 
@@ -21,13 +20,20 @@ func HideWindow(command *exec.Cmd) {
 // exits, such as its own executable.
 func RunScript(name string, lines ...string) error {
 	path := filepath.Join(os.TempDir(), name + ".bat")
-	script := strings.Join(slices.Concat([]string{"@echo off"}, lines, []string{`del /f /q "%~f0"`}), "\r\n") + "\r\n"
+	// The script is written in UTF-8, so cmd needs to be told to read it as such, or it won't find
+	// a path with an accented letter in it. It would also mistake a "%" in a path for a variable.
+	script := "@echo off\r\nchcp 65001 >nul\r\n"
+	for _, line := range lines {
+		script += strings.ReplaceAll(line, "%", "%%") + "\r\n"
+	}
+	script += "del /f /q \"%~f0\"\r\n"
 	err := os.WriteFile(path, []byte(script), os.FileMode(0644))
 	if err != nil {
 		return err
 	}
-	command := exec.Command("cmd", "/c", path)
 	// Run it from the temp directory, so it doesn't hold on to a directory that it's removing.
+	// It's started by name, since cmd can't start a path with certain characters in it (eg, "&").
+	command := exec.Command("cmd", "/c", `.\` + name + ".bat")
 	command.Dir = os.TempDir()
 	HideWindow(command)
 	return command.Start()
