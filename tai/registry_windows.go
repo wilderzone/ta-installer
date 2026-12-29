@@ -23,19 +23,33 @@ func addUninstallerToRegistry(root string, refreshInstallDate bool) error {
 	defer key.Close()
 
 	executable := filepath.Join(installation.BinariesDirectory(root), config.GAME_BINARY_NAME)
-	err = key.SetStringValue("DisplayIcon", bundledIcon(root, config.ICON_FILE, executable))
-	if err != nil {
-		return err
-	}
+	// This is a command line, not a path, so the executable has to be quoted: the default
+	// installation directory contains a space, and unquoted it would be read as the command
+	// "C:\ProgramData\Tribes" with "Ascend\Installer\uninstall.exe" as an argument.
+	uninstall := `"` + filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY, config.UNINSTALL_NAME) + `"`
 
-	err = key.SetStringValue("DisplayName", config.PRODUCT_NAME)
-	if err != nil {
-		return err
+	values := map[string]string{
+		"DisplayIcon":          bundledIcon(root, config.ICON_FILE, executable),
+		"DisplayName":          config.PRODUCT_NAME,
+		"DisplayVersion":       config.VERSION,
+		"HelpLink":             config.UNINSTALLER_HELP_LINK,
+		"InstallLocation":      root,
+		"Publisher":            config.UNINSTALLER_PUBLISHER,
+		"QuietUninstallString": uninstall + " -s",
+		"UninstallString":      uninstall,
+		"URLInfoAbout":         config.UNINSTALLER_ABOUT_LINK,
+		"URLUpdateInfo":        config.UNINSTALLER_UPDATES_LINK,
 	}
-
-	err = key.SetStringValue("DisplayVersion", config.VERSION)
-	if err != nil {
-		return err
+	// The install date should be updated whenever the game installation
+	// is updated/modified, not just when initially installed.
+	if refreshInstallDate {
+		values["InstallDate"] = time.Now().Format("20060102")
+	}
+	for name, value := range values {
+		err := key.SetStringValue(name, value)
+		if err != nil {
+			return err
+		}
 	}
 
 	bytes, err := directorySize(root)
@@ -46,56 +60,6 @@ func addUninstallerToRegistry(root string, refreshInstallDate bool) error {
 		if err != nil {
 			return err
 		}
-	}
-
-	err = key.SetStringValue("HelpLink", config.UNINSTALLER_HELP_LINK)
-	if err != nil {
-		return err
-	}
-
-	// The install date should be updated whenever the game installation
-	// is updated/modified, not just when initially installed.
-	if refreshInstallDate {
-		date := time.Now().Format("20060102")
-		err = key.SetStringValue("InstallDate", date)
-		if err != nil {
-			return err
-		}
-	}
-
-	err = key.SetStringValue("InstallLocation", root)
-	if err != nil {
-		return err
-	}
-
-	err = key.SetStringValue("Publisher", config.UNINSTALLER_PUBLISHER)
-	if err != nil {
-		return err
-	}
-
-	// Both values are command lines, not paths, so the executable has to be quoted: the
-	// default installation directory contains a space, and unquoted it would be read as
-	// the command "C:\ProgramData\Tribes" with "Ascend\Installer\uninstall.exe" as an
-	// argument.
-	uninstallString := `"` + filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY, config.UNINSTALL_NAME) + `"`
-	quietUninstallString := uninstallString + " -s"
-	err = key.SetStringValue("UninstallString", uninstallString)
-	if err != nil {
-		return err
-	}
-	err = key.SetStringValue("QuietUninstallString", quietUninstallString)
-	if err != nil {
-		return err
-	}
-
-	err = key.SetStringValue("URLInfoAbout", config.UNINSTALLER_ABOUT_LINK)
-	if err != nil {
-		return err
-	}
-
-	err = key.SetStringValue("URLUpdateInfo", config.UNINSTALLER_UPDATES_LINK)
-	if err != nil {
-		return err
 	}
 
 	return nil
