@@ -40,5 +40,12 @@ func sandboxRegistryPath(home string) string {
 	return `SOFTWARE\tai-test ` + strings.ReplaceAll(home, `\`, "/")
 }
 
+// isRegistered reports whether Windows would list the game as installed.
+func (s *sandbox) isRegistered() bool {
+	key, err := registry.OpenKey(registry.CURRENT_USER, sandboxRegistryPath(s.home), registry.QUERY_VALUE)
+	key.Close()
+	return err == nil
+}
+
 // publishRuntime does nothing here: Windows runs the game without a compatibility layer.
 func (r *repository) publishRuntime() {}

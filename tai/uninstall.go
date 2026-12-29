@@ -127,15 +127,15 @@ func Uninstall(ctx context.Context, console *Console, arguments arguments) error
 		return userErrorf(err, "Removed the assets, but couldn't update the manifest at %s.", arguments.path)
 	}
 
+	// The game is still installed, so keep the uninstaller's Registry entry up to date.
+	err = addUninstallerToRegistry(arguments.path, true)
+	console.Detail("add uninstaller to registry", err)
+
 	if failed == len(toRemove) {
 		console.Log(protocol.UNINSTALL_FAILURE)
 	} else if failed != 0 {
-		err := removeUninstallerFromRegistry()
-		console.Detail("remove uninstaller from registry", err)
 		console.Log(protocol.UNINSTALL_PARTIAL, arguments.path)
 	} else {
-		err := removeUninstallerFromRegistry()
-		console.Detail("remove uninstaller from registry", err)
 		console.Log(protocol.UNINSTALL_SUCCESS)
 	}
 	return nil
