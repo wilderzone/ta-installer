@@ -6,6 +6,8 @@ import (
 	"io/fs"
 	"os"
 	"strings"
+
+	"wilderzone.org/tai/internal/files"
 )
 
 // CreateAsset builds a manifest asset from a given directory, checksumming every file.
@@ -33,7 +35,7 @@ func CreateAsset(path string, name string) (Asset, error) {
 				return err
 			}
 			defer source.Close()
-			checksum, err := checksumReader(source)
+			checksum, err := files.Checksum(source)
 			if err != nil {
 				return err
 			}

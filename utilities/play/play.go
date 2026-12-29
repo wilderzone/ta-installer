@@ -5,20 +5,13 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
-	"path/filepath"
-	"slices"
 	"strings"
-	"time"
 
 	"wilderzone.org/tai/internal/config"
 	"wilderzone.org/tai/internal/installation"
+	"wilderzone.org/tai/internal/runlog"
 )
-
-const LAUNCHER_LOG_NAME = "launch"
-const LAUNCHER_LOG_EXTENSION = "txt"
-const LAUNCHER_LOG_TIMESTAMP_FORMAT = "2006.01.02-15.04.05"
 
 type arguments struct {
 	prepare bool
@@ -42,20 +35,8 @@ func run() int {
 		return fail(io.Discard, err)
 	}
 
-	log, closeLog := openLog(game)
-	defer closeLog()
-
-	removed, err := removeOldLogs(game)
-	if err != nil {
-		fmt.Fprintf(log, "Failed to remove old log files: %s\n", err)
-	}
-	if len(removed) != 0 {
-		plural := "files"
-		if len(removed) == 1 {
-			plural = "file"
-		}
-		fmt.Fprintf(log, "Removed old log %s:\n\t%s\n", plural, strings.Join(removed[:], "\n\t"))
-	}
+	log := runlog.Open(game, "launch")
+	defer log.Close()
 
 	// Log the arguments passed to `play`.
 	fmt.Fprintf(log, "Utility arguments: loginServer=%s, prepare=%t\n", args.loginServer, args.prepare)
@@ -132,74 +113,6 @@ func playGame(game string, loginServer string, log io.Writer) error {
 	err = launchGame(game, loginServer, log)
 	removeMods(game, log)
 	return err
-}
-
-// openLog opens the launcher's log, and returns a handle to the file along with the function that closes it.
-//
-// The log includes this launcher's own errors, and any errors from the compatibility layer.
-// Log output is discarded if the log file can't be created or opened.
-func openLog(game string) (io.Writer, func()) {
-	timestamp := time.Now().Format(LAUNCHER_LOG_TIMESTAMP_FORMAT)
-	fileName := fmt.Sprintf("%s-%s.%s", LAUNCHER_LOG_NAME, timestamp, LAUNCHER_LOG_EXTENSION)
-	path := filepath.Join(game, config.LOGS_DIRECTORY, fileName)
-	if os.MkdirAll(filepath.Dir(path), os.FileMode(0755)) != nil {
-		return io.Discard, func() {}
-	}
-	file, err := os.Create(path)
-	if err != nil {
-		return io.Discard, func() {}
-	}
-
-	fmt.Fprintf(file, "%s\n", time.Now().Format(time.RFC1123))
-
-	return file, func() { file.Close() }
-}
-
-// removeOldLogs removes all old log files from this utility, except the MAX_LOG_FILE_COUNT most recent files.
-func removeOldLogs(game string) ([]string, error) {
-	found := []string{}
-	removed := []string{}
-
-	path := filepath.Join(game, config.LOGS_DIRECTORY)
-	f := os.DirFS(path)
-	err := fs.WalkDir(f, ".", func(_ string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-
-		entryName := strings.ToLower(entry.Name())
-		if !entry.IsDir() && isLogFile(entryName) {
-			found = append(found, entryName)
-		}
-
-		return nil
-	})
-
-	if err != nil {
-		return removed, err
-	}
-
-	slices.Reverse(found)
-	for index, name := range found {
-		if index < config.MAX_LOG_FILE_COUNT {
-			continue
-		}
-		err := os.Remove(filepath.Join(path, name))
-		if err != nil {
-			return removed, err
-		}
-		removed = append(removed, name)
-	}
-
-	return removed, nil
-}
-
-// isLogFile reports whether a file is one of the launcher's logs.
-func isLogFile(name string) bool {
-	timestamp, prefixed := strings.CutPrefix(name, LAUNCHER_LOG_NAME + "-")
-	timestamp, suffixed := strings.CutSuffix(timestamp, "." + LAUNCHER_LOG_EXTENSION)
-	_, err := time.Parse(LAUNCHER_LOG_TIMESTAMP_FORMAT, timestamp)
-	return prefixed && suffixed && err == nil
 }
 
 // gameArguments returns the argv the game is always started with.

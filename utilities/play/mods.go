@@ -1,8 +1,7 @@
 package main
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -12,6 +11,7 @@ import (
 
 	"wilderzone.org/tai/internal/assets"
 	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/files"
 	"wilderzone.org/tai/internal/installation"
 )
 
@@ -157,36 +157,15 @@ func restoreOriginals(game string) error {
 	return errors.Join(failures...)
 }
 
-// replaceFile writes a copy of the file at `source` to `destination`, after checking it against
-// `checksum`. The copy is written beside the destination first, and then moved over it, so
-// that a copy that fails part-way never leaves a broken file in its place.
+// replaceFile replaces the file at `destination` with a copy of the one at `source`, as long as
+// that matches `checksum`.
 func replaceFile(source string, destination string, checksum string) error {
-	err := os.MkdirAll(filepath.Dir(destination), os.FileMode(0755))
+	current, err := files.ChecksumFile(context.Background(), source)
 	if err != nil {
 		return err
 	}
-	input, err := os.Open(source)
-	if err != nil {
-		return err
+	if current != checksum {
+		return errors.New("the installation's copy is damaged (run verify to repair it)")
 	}
-	defer input.Close()
-
-	temporary := destination + ".tai-new"
-	output, err := os.Create(temporary)
-	if err != nil {
-		return err
-	}
-	hash := sha256.New()
-	_, err = io.Copy(io.MultiWriter(output, hash), input)
-	if closeErr := output.Close(); err == nil {
-		err = closeErr
-	}
-	if err == nil && hex.EncodeToString(hash.Sum(nil)) != checksum {
-		err = errors.New("the installation's copy is damaged (run verify to repair it)")
-	}
-	if err != nil {
-		_ = os.Remove(temporary)
-		return err
-	}
-	return os.Rename(temporary, destination)
+	return files.Replace(source, destination, os.FileMode(0666))
 }

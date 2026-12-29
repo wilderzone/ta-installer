@@ -1,8 +1,7 @@
 package main
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,6 +13,7 @@ import (
 
 	"wilderzone.org/tai/internal/assets"
 	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/files"
 )
 
 // CONFIG_RECORD_NAME is the file in TAMods' config directory that records the checksum of
@@ -141,7 +141,7 @@ func copyConfigFile(source string, destination string, checksum string, recorded
 			// A file that's exactly the installation's version (eg, set up by T:A Launcher)
 			// is taken on as a copy, so it's updated along with the installation. Anything
 			// else might be the user's own, so it's left alone.
-			current, err := checksumFile(destination)
+			current, err := files.ChecksumFile(context.Background(), destination)
 			if err != nil {
 				return 0, err
 			}
@@ -157,7 +157,7 @@ func copyConfigFile(source string, destination string, checksum string, recorded
 			// An out-of-date copy is only replaced if it's still as it was copied. One that's
 			// already been brought up to date some other way (eg, by T:A Launcher) is accepted
 			// as the new copy, rather than counted as changed.
-			current, err := checksumFile(destination)
+			current, err := files.ChecksumFile(context.Background(), destination)
 			if err != nil {
 				return 0, err
 			}
@@ -171,21 +171,6 @@ func copyConfigFile(source string, destination string, checksum string, recorded
 	}
 
 	return outcome, replaceFile(source, destination, checksum)
-}
-
-// checksumFile returns the checksum of the file at `path`, as the manifest writes them.
-func checksumFile(path string) (string, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return "", err
-	}
-	defer file.Close()
-	hash := sha256.New()
-	_, err = io.Copy(hash, file)
-	if err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 
 // readConfigRecord reads the record of the files copied into TAMods' config directory. A record

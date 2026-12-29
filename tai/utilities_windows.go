@@ -10,6 +10,7 @@ import (
 
 	"github.com/jxeng/shortcut"
 	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/files"
 )
 
 // CREATE_NO_WINDOW starts the deferred replace process without flashing up a console window.
@@ -19,7 +20,7 @@ const CREATE_NO_WINDOW = 0x08000000
 // target for writing fails with a sharing violation on a running executable - exactly how a
 // locked utility is detected, so the caller can defer those to scheduleUtilitiesReplace.
 func replaceInPlace(stagedPath string, targetPath string) error {
-	return copyFile(stagedPath, targetPath, os.FileMode(0666))
+	return files.Copy(stagedPath, targetPath, os.FileMode(0666))
 }
 
 func createUninstallShortcut(root string) error {

@@ -6,29 +6,16 @@ import (
 	"path/filepath"
 
 	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/files"
 )
 
 // replaceInPlace overwrites the file at targetPath with the one at stagedPath.
 //
-// It writes a sibling and renames over the target rather than truncating it. Truncating
-// would fail with ETXTBSY on a running executable - which the CLI repairing itself always
-// is - whereas a rename only swaps the directory entry and leaves the running inode alone.
-// So on Linux this always succeeds, nothing is ever left locked, and the deferred-replace
-// path below is unreachable.
+// Overwriting it directly would fail with ETXTBSY on a running executable, which the CLI
+// repairing itself always is. Replacing it in a single step doesn't, so on Linux nothing is
+// ever left locked, and the deferred-replace path below is unreachable.
 func replaceInPlace(stagedPath string, targetPath string) error {
-	// The temporary lands beside the target so the rename stays within one filesystem.
-	// Renaming across filesystems fails with EXDEV.
-	temporary := targetPath + ".tai-new"
-	err := copyFile(stagedPath, temporary, os.FileMode(0755))
-	if err != nil {
-		return err
-	}
-	err = os.Rename(temporary, targetPath)
-	if err != nil {
-		_ = os.Remove(temporary)
-		return err
-	}
-	return nil
+	return files.Replace(stagedPath, targetPath, os.FileMode(0755))
 }
 
 // scheduleUtilitiesReplace exists only to satisfy the shared repair path. Nothing on Linux

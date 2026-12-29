@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -128,25 +127,4 @@ func repairUtilities(ctx context.Context, logger *Logger, root string, damaged [
 	} else {
 		_ = os.RemoveAll(staging)
 	}
-}
-
-// copyFile copies the file at sourcePath over the one at targetPath, creating it if it
-// isn't there. It copies rather than renames so it works when the two are on different
-// volumes, which they are whenever the source is a staging directory under the temp root.
-func copyFile(sourcePath string, targetPath string, mode os.FileMode) error {
-	in, err := os.Open(sourcePath)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-	out, err := os.OpenFile(targetPath, os.O_WRONLY | os.O_CREATE | os.O_TRUNC, mode)
-	if err != nil {
-		return err
-	}
-	_, err = io.Copy(out, in)
-	// Close the out file, regardless of copy errors.
-	if closeErr := out.Close(); err == nil {
-		err = closeErr
-	}
-	return err
 }
