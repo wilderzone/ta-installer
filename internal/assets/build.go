@@ -55,8 +55,8 @@ func CreateAsset(path string, name string) (Asset, error) {
 	return asset, err
 }
 
-// CreateManifest builds a manifest from a given collection of asset files. An existing manifest
-// among them, which goes by the given name, is skipped.
+// CreateManifest builds a manifest from a given collection of asset files.
+// Existing manifest files are ignored.
 func CreateManifest(path string, manifestName string) (Manifest, error) {
 	manifest := Manifest{}
 	manifest.Version = 0

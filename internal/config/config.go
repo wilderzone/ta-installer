@@ -1,6 +1,5 @@
-// Package config holds the values that are most likely to need changing: names, locations,
-// servers, limits, and the packages that TAI looks after itself. The ones that depend on the
-// platform are in config_linux.go and config_windows.go.
+// Package config holds the values that are most likely to need changing: names, locations, servers, limits, etc.
+// Platform dependent values are in config_linux.go and config_windows.go.
 //
 // A value that can't sensibly be changed without the code around it (eg, a constant from the
 // Windows API, or the format of a file name) is kept with that code instead.
