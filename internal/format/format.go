@@ -1,7 +1,10 @@
 // Package format turns values into text for people to read.
 package format
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+)
 
 // Size renders a number of bytes with SI units.
 func Size(bytes uint64) string {
@@ -42,11 +45,12 @@ func Duration(seconds uint64) string {
 		return fmt.Sprintf("%d minutes", minutes)
 	}
 	hours := float64(seconds) / (60 * 60)
-	if hours == 1 {
-		return fmt.Sprintf("%.1f hour", hours)
+	rounded := math.Round(hours * 10) / 10
+	if rounded == 1 {
+		return "1 hour"
 	}
-	if hours < 10 {
-		return fmt.Sprintf("%.1f hours", hours)
+	if rounded < 10 {
+		return fmt.Sprintf("%g hours", rounded)
 	}
 	return fmt.Sprintf("%.0f hours", hours)
 }

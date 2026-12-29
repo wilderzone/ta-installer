@@ -9,7 +9,9 @@ func TestDurationIsRoundedToSomethingReadable(t *testing.T) {
 		59:        "1 minute",
 		95:        "2 minutes",
 		59 * 60:   "59 minutes",
+		61 * 60:   "1 hour",
 		90 * 60:   "1.5 hours",
+		120 * 60:  "2 hours",
 		1000 * 60: "17 hours",
 	} {
 		if got := Duration(seconds); got != want {

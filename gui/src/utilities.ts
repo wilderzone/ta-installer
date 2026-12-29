@@ -48,8 +48,9 @@ export function formatDuration(seconds: number): string {
 	if (minutes < 2) return '1 minute';
 	if (minutes < 60) return `${minutes} minutes`;
 	const hours = seconds / 3600;
-	if (hours === 1) return `1 hour`
-	return `${hours.toFixed(hours < 10 ? 1 : 0)} hours`;
+	const tenths = Math.round(hours * 10) / 10;
+	if (tenths === 1) return '1 hour';
+	return `${tenths < 10 ? tenths : Math.round(hours)} hours`;
 }
 
 /** Check if the final segment of the given path is "Tribes Ascend". */
