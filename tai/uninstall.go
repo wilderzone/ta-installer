@@ -12,6 +12,7 @@ import (
 	"wilderzone.org/tai/internal/assets"
 	"wilderzone.org/tai/internal/config"
 	"wilderzone.org/tai/internal/installation"
+	"wilderzone.org/tai/internal/protocol"
 )
 
 // Handle the "uninstall" command.
@@ -24,7 +25,7 @@ func Uninstall(ctx context.Context, logger *Logger, arguments arguments) error {
 	installed, err := readManifest(logger, arguments.path)
 	if errors.Is(err, fs.ErrNotExist) {
 		// No manifest means no installation. This is an expected outcome.
-		logger.log(INSTALL_NOT_FOUND)
+		logger.log(protocol.INSTALL_NOT_FOUND)
 		return nil
 	}
 	if err != nil {
@@ -34,8 +35,8 @@ func Uninstall(ctx context.Context, logger *Logger, arguments arguments) error {
 			return userErrorf(err, "Can't remove a subset of the installed assets: the installation's manifest at %s is unreadable.", arguments.path)
 		}
 		// A full uninstall can still proceed, but confirm first.
-		logger.log(MANIFEST_UNREADABLE, fmt.Sprintf("The installation's manifest at %s couldn't be read.", arguments.path))
-		proceed := arguments.yes || logger.prompt(PROMPT_UNINSTALL_ANYWAY)
+		logger.log(protocol.MANIFEST_UNREADABLE, fmt.Sprintf("The installation's manifest at %s couldn't be read.", arguments.path))
+		proceed := arguments.yes || logger.prompt(protocol.PROMPT_UNINSTALL_ANYWAY)
 		if !proceed {
 			return nil
 		}
@@ -63,22 +64,22 @@ func Uninstall(ctx context.Context, logger *Logger, arguments arguments) error {
 	toRemove = append(toRemove, orphans...)
 
 	if len(dependents) != 0 {
-		logger.log(UNINSTALL_DEPENDENTS, assets.AssetNames(dependents))
+		logger.log(protocol.UNINSTALL_DEPENDENTS, assets.AssetNames(dependents))
 	}
 	if len(orphans) != 0 {
-		logger.log(UNINSTALL_ORPHANS, assets.AssetNames(orphans))
+		logger.log(protocol.UNINSTALL_ORPHANS, assets.AssetNames(orphans))
 	}
 
 	// If nothing would remain installed, remove the entire installation.
 	if len(survivors) == 0 {
 		if filterProvided {
-			logger.log(UNINSTALL_MATCHED_ALL)
+			logger.log(protocol.UNINSTALL_MATCHED_ALL)
 		}
 		// This line is the question itself, so it's only worth printing when it will be asked.
 		if !arguments.yes {
-			logger.log(UNINSTALL_EVERYTHING)
+			logger.log(protocol.UNINSTALL_EVERYTHING)
 		}
-		proceed := arguments.yes || logger.prompt(PROMPT_PROCEED)
+		proceed := arguments.yes || logger.prompt(protocol.PROMPT_PROCEED)
 		if !proceed {
 			return userErrorf(nil, "Uninstall cancelled.")
 		}
@@ -88,14 +89,14 @@ func Uninstall(ctx context.Context, logger *Logger, arguments arguments) error {
 	// Confirm before removing assets the filters didn't name. Orphaned dependencies
 	// aren't confirmed - they were TAI's own doing, not the user's.
 	if len(dependents) != 0 {
-		proceed := arguments.yes || logger.prompt(PROMPT_PROCEED)
+		proceed := arguments.yes || logger.prompt(protocol.PROMPT_PROCEED)
 		if !proceed {
 			return userErrorf(nil, "Uninstall cancelled.")
 		}
 	}
 
 	// Surgically remove only the selected assets' files.
-	logger.log(UNINSTALLING)
+	logger.log(protocol.UNINSTALLING)
 	survivorFiles := assetFilePaths(arguments.path, survivors)
 	counter := logger.count(len(toRemove), "Removing")
 	defer counter.done()
@@ -127,15 +128,15 @@ func Uninstall(ctx context.Context, logger *Logger, arguments arguments) error {
 	}
 
 	if failed == len(toRemove) {
-		logger.log(UNINSTALL_FAILURE)
+		logger.log(protocol.UNINSTALL_FAILURE)
 	} else if failed != 0 {
 		err := removeUninstallerFromRegistry()
 		logger.detail("remove uninstaller from registry", err)
-		logger.log(UNINSTALL_PARTIAL, arguments.path)
+		logger.log(protocol.UNINSTALL_PARTIAL, arguments.path)
 	} else {
 		err := removeUninstallerFromRegistry()
 		logger.detail("remove uninstaller from registry", err)
-		logger.log(UNINSTALL_SUCCESS)
+		logger.log(protocol.UNINSTALL_SUCCESS)
 	}
 	return nil
 }
@@ -144,7 +145,7 @@ func Uninstall(ctx context.Context, logger *Logger, arguments arguments) error {
 // shortcuts, and the game's settings if `includeSettings` is set. Used when no subset
 // is requested, or when nothing would remain installed after a filtered uninstall.
 func removeInstallation(ctx context.Context, logger *Logger, root string, includeSettings bool) error {
-	logger.log(UNINSTALLING)
+	logger.log(protocol.UNINSTALLING)
 
 	// Remove all entries in the specified directory.
 	entries, err := os.ReadDir(root)
@@ -189,7 +190,7 @@ func removeInstallation(ctx context.Context, logger *Logger, root string, includ
 
 	// Remove the external Start Menu and Desktop shortcuts (best-effort).
 	if err := removeShortcuts(root); err != nil {
-		logger.log(SHORTCUTS_REMOVE_FAILURE)
+		logger.log(protocol.SHORTCUTS_REMOVE_FAILURE)
 		logger.detail("remove shortcuts", err)
 	}
 
@@ -201,13 +202,13 @@ func removeInstallation(ctx context.Context, logger *Logger, root string, includ
 	if failed == 0 {
 		err := removeUninstallerFromRegistry()
 		logger.detail("remove uninstaller from registry", err)
-		logger.log(UNINSTALL_SUCCESS)
+		logger.log(protocol.UNINSTALL_SUCCESS)
 	} else if failed == len(targets) {
-		logger.log(UNINSTALL_FAILURE)
+		logger.log(protocol.UNINSTALL_FAILURE)
 	} else {
 		err := removeUninstallerFromRegistry()
 		logger.detail("remove uninstaller from registry", err)
-		logger.log(UNINSTALL_PARTIAL, root)
+		logger.log(protocol.UNINSTALL_PARTIAL, root)
 	}
 	return nil
 }

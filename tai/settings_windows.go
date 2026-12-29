@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/protocol"
 )
 
 // removeSettings removes the folder the game keeps its settings and logs in. The game creates
@@ -16,13 +17,13 @@ import (
 func removeSettings(logger *Logger) {
 	directory, err := settingsDirectory()
 	if err != nil {
-		logger.log(SETTINGS_REMOVE_FAILURE, filepath.Join("Documents", config.SETTINGS_DIRECTORY))
+		logger.log(protocol.SETTINGS_REMOVE_FAILURE, filepath.Join("Documents", config.SETTINGS_DIRECTORY))
 		logger.detail("find the settings", err)
 		return
 	}
 	err = os.RemoveAll(directory)
 	if err != nil {
-		logger.log(SETTINGS_REMOVE_FAILURE, directory)
+		logger.log(protocol.SETTINGS_REMOVE_FAILURE, directory)
 		logger.detail("remove settings", err)
 	}
 }

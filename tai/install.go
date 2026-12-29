@@ -9,6 +9,7 @@ import (
 	"wilderzone.org/tai/internal/assets"
 	"wilderzone.org/tai/internal/config"
 	"wilderzone.org/tai/internal/installation"
+	"wilderzone.org/tai/internal/protocol"
 )
 
 // Handle the "install" command.
@@ -17,7 +18,7 @@ func Install(ctx context.Context, logger *Logger, arguments arguments) error {
 	// can still act on it, rather than after several gigabytes have been downloaded.
 	preflightSuccessful := preflight(logger)
 	if !preflightSuccessful {
-		proceed := arguments.yes || logger.prompt(PROMPT_PROCEED)
+		proceed := arguments.yes || logger.prompt(protocol.PROMPT_PROCEED)
 		if !proceed {
 			return userErrorf(nil, "Install cancelled.")
 		}
@@ -50,7 +51,7 @@ func Install(ctx context.Context, logger *Logger, arguments arguments) error {
 		}
 	}
 	if len(required) != 0 {
-		logger.log(INSTALLING_DEPENDENCIES, assets.AssetNames(required))
+		logger.log(protocol.INSTALLING_DEPENDENCIES, assets.AssetNames(required))
 	}
 
 	// Only trust an existing manifest if it read cleanly - a half-decoded one would
@@ -85,7 +86,7 @@ func Install(ctx context.Context, logger *Logger, arguments arguments) error {
 		if arguments.stopIfShort {
 			return stoppedShort()
 		}
-		proceed := arguments.yes || logger.prompt(PROMPT_PROCEED)
+		proceed := arguments.yes || logger.prompt(protocol.PROMPT_PROCEED)
 		if !proceed {
 			return userErrorf(nil, "Install cancelled.")
 		}
@@ -126,7 +127,7 @@ func Install(ctx context.Context, logger *Logger, arguments arguments) error {
 	}
 	if utilitiesErr != nil {
 		// Installation utilities are non-essential, so shouldn't throw an actual error.
-		logger.log(UTILITIES_FAILURE)
+		logger.log(protocol.UTILITIES_FAILURE)
 		logger.detail("download installation utilities", utilitiesErr)
 	} else {
 		// Create a shortcut in the root directory for convenience.
@@ -136,11 +137,11 @@ func Install(ctx context.Context, logger *Logger, arguments arguments) error {
 		err = addUninstallerToRegistry(arguments.path, true)
 		logger.detail("add uninstaller to registry", err)
 		if err != nil {
-			logger.log(UTILITIES_FAILURE)
+			logger.log(protocol.UTILITIES_FAILURE)
 		}
 	}
 
-	logger.log(INSTALLING)
+	logger.log(protocol.INSTALLING)
 
 	failed := downloadAssets(ctx, logger, arguments, subset, "Downloaded")
 	// The remaining assets were never fetched, so there is nothing to finish setting up.
@@ -158,7 +159,7 @@ func Install(ctx context.Context, logger *Logger, arguments arguments) error {
 	// Create shortcuts.
 	err = createShortcuts(logger, arguments.path, arguments.shortcuts)
 	if err != nil {
-		logger.log(SHORTCUTS_FAILURE)
+		logger.log(protocol.SHORTCUTS_FAILURE)
 		logger.detail("create shortcuts", err)
 	}
 
@@ -178,11 +179,11 @@ func Install(ctx context.Context, logger *Logger, arguments arguments) error {
 	}
 
 	if len(failed) == len(subset) {
-		logger.log(INSTALL_FAILURE)
+		logger.log(protocol.INSTALL_FAILURE)
 	} else if len(failed) != 0 {
-		logger.log(INSTALL_PARTIAL)
+		logger.log(protocol.INSTALL_PARTIAL)
 	} else {
-		logger.log(INSTALL_SUCCESS)
+		logger.log(protocol.INSTALL_SUCCESS)
 	}
 
 	return nil

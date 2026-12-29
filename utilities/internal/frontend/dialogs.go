@@ -10,11 +10,8 @@ import (
 
 	"github.com/ncruces/zenity"
 	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/protocol"
 )
-
-// CANCEL_COMMAND asks the CLI to stop at its next safe point, when written to its standard
-// input. See "Interrupting a run" in the CLI's documentation.
-const CANCEL_COMMAND = "cancel"
 
 // MAX_LINE_LENGTH bounds a single line of the CLI's output.
 const MAX_LINE_LENGTH = 1024 * 1024
@@ -189,7 +186,7 @@ func execute(found Installation, utility Utility, visible bool, stopIfShort bool
 					running = false
 					break
 				}
-				log.write(l.readable())
+				log.write(readable(l))
 				outcome.observe(l)
 				if dialog != nil && !cancelled && view.apply(l) {
 					_ = dialog.Text(view.text)
@@ -227,7 +224,7 @@ type cliRun struct {
 	command  *exec.Cmd
 	stdin    io.WriteCloser
 	// Each of the CLI's output lines, closed once its output ends.
-	lines    chan line
+	lines    chan protocol.Line
 	// The messages of the errors the CLI reported, sent once its standard error ends.
 	failures chan []string
 }
@@ -249,7 +246,7 @@ func startCLI(found Installation, arguments []string, log *runLog) (*cliRun, err
 	run := &cliRun{
 		command:  command,
 		stdin:    stdin,
-		lines:    make(chan line),
+		lines:    make(chan protocol.Line),
 		failures: make(chan []string, 1),
 	}
 	go readOutput(stdout, run.lines)
@@ -259,7 +256,7 @@ func startCLI(found Installation, arguments []string, log *runLog) (*cliRun, err
 
 // cancel asks the CLI to stop at its next safe point.
 func (r *cliRun) cancel() {
-	_, _ = io.WriteString(r.stdin, CANCEL_COMMAND + "\n")
+	_, _ = io.WriteString(r.stdin, protocol.CANCEL_COMMAND + "\n")
 }
 
 // wait waits for the CLI to exit, once all of its output has been read, and records the
@@ -294,14 +291,14 @@ func pipes(command *exec.Cmd) (io.WriteCloser, io.ReadCloser, io.ReadCloser, err
 
 // readOutput sends each of the CLI's output lines to `lines`, and closes it once the CLI's
 // output ends. A line that isn't JSON is passed on as a message of its own.
-func readOutput(stdout io.Reader, lines chan<- line) {
+func readOutput(stdout io.Reader, lines chan<- protocol.Line) {
 	defer close(lines)
 	scanner := bufio.NewScanner(stdout)
 	scanner.Buffer(nil, MAX_LINE_LENGTH)
 	for scanner.Scan() {
-		l := line{}
+		l := protocol.Line{}
 		if json.Unmarshal(scanner.Bytes(), &l) != nil {
-			l = line{Message: scanner.Text()}
+			l = protocol.Line{Message: scanner.Text()}
 		}
 		lines <- l
 	}
@@ -317,8 +314,8 @@ func readErrors(stderr io.Reader, log *runLog, failures chan<- []string) {
 	scanner := bufio.NewScanner(stderr)
 	scanner.Buffer(nil, MAX_LINE_LENGTH)
 	for scanner.Scan() {
-		l := line{}
-		if json.Unmarshal(scanner.Bytes(), &l) == nil && l.Type == "ERROR" {
+		l := protocol.Line{}
+		if json.Unmarshal(scanner.Bytes(), &l) == nil && l.Type == protocol.ERROR.Type {
 			messages = append(messages, l.Message)
 			log.write(l.Message)
 			continue

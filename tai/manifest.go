@@ -12,11 +12,12 @@ import (
 	"wilderzone.org/tai/internal/assets"
 	"wilderzone.org/tai/internal/config"
 	"wilderzone.org/tai/internal/installation"
+	"wilderzone.org/tai/internal/protocol"
 )
 
 // Read the content of the local manifest file.
 func readManifest(logger *Logger, root string) (Manifest, error) {
-	logger.log(READING_LOCAL_MANIFEST, filepath.Join(root, config.MANIFEST_NAME))
+	logger.log(protocol.READING_LOCAL_MANIFEST, filepath.Join(root, config.MANIFEST_NAME))
 	return installation.ReadManifest(root)
 }
 
@@ -28,7 +29,7 @@ func getManifest(ctx context.Context, logger *Logger, repo string) (Manifest, er
 		return manifest, fmt.Errorf("build manifest URL: %w", err)
 	}
 
-	logger.log(DOWNLOADING_MANIFEST, source)
+	logger.log(protocol.DOWNLOADING_MANIFEST, source)
 	response, err := get(ctx, source)
 	if err != nil {
 		return manifest, err
@@ -79,7 +80,7 @@ func GenerateAssetFile(logger *Logger, arguments arguments) error {
 	if size == 0 {
 		message += "\nThe packed size needs to be entered manually."
 	}
-	logger.log(ASSET_CREATED, message)
+	logger.log(protocol.ASSET_CREATED, message)
 	return nil
 }
 
@@ -137,7 +138,7 @@ func GenerateManifestFile(logger *Logger, arguments arguments) error {
 		return userErrorf(err, "Couldn't write the manifest file at %s.", path)
 	}
 	message := fmt.Sprintf("Created manifest containing %d %s: %s", len(manifest.Assets), logger.plural(len(manifest.Assets), "asset", "assets"), path)
-	logger.log(MANIFEST_CREATED, message)
+	logger.log(protocol.MANIFEST_CREATED, message)
 	return nil
 }
 

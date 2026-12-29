@@ -11,6 +11,7 @@ import (
 	"text/tabwriter"
 
 	"wilderzone.org/tai/internal/assets"
+	"wilderzone.org/tai/internal/protocol"
 )
 
 // byteCountSI converts a given byte count to a string formatted with SI units.
@@ -63,7 +64,7 @@ func List(ctx context.Context, logger *Logger, arguments arguments) error {
 		// List manifest assets in the specified directory.
 		manifest, err = readManifest(logger, arguments.path)
 		if errors.Is(err, fs.ErrNotExist) {
-			logger.log(INSTALL_NOT_FOUND)
+			logger.log(protocol.INSTALL_NOT_FOUND)
 			return nil
 		}
 		if err != nil {
@@ -77,7 +78,7 @@ func List(ctx context.Context, logger *Logger, arguments arguments) error {
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			logger.log(REPO_NOT_FOUND)
+			logger.log(protocol.REPO_NOT_FOUND)
 			return nil
 		}
 	}
@@ -89,9 +90,9 @@ func List(ctx context.Context, logger *Logger, arguments arguments) error {
 	if logger.machine {
 		data, err := json.Marshal(manifest)
 		if err != nil {
-			logger.log(READING_MANIFEST_FAILED, err.Error())
+			logger.log(protocol.READING_MANIFEST_FAILED, err.Error())
 		}
-		logger.log(MANIFEST_CONTENTS, string(data))
+		logger.log(protocol.MANIFEST_CONTENTS, string(data))
 	} else {
 		fmt.Printf("Version: v%d\n", manifest.Version)
 		w := tabwriter.NewWriter(os.Stdout, 1, 1, 3, ' ', 0)

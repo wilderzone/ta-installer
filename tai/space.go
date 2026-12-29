@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"wilderzone.org/tai/internal/protocol"
 )
 
 // spaceNeeded estimates the most disk space that downloading the given assets into the
@@ -82,13 +84,13 @@ func checkFreeSpace(logger *Logger, root string, toDownload []Asset, activity st
 	}
 
 	// The figures are carried as well, for an interface to word the warning its own way.
-	line := INSUFFICIENT_SPACE
+	line := protocol.INSUFFICIENT_SPACE
 	line.Bytes = free
 	line.Size = needed
 	message := fmt.Sprintf("%s is free at %s, and %s may be required during %s.", byteCountSI(free), root, byteCountSI(needed), activity)
 	logger.log(line, message)
 	// Sent again as an event, so an interface can ask about it.
-	logger.event(line, INSUFFICIENT_SPACE.Message + " " + message)
+	logger.event(line, protocol.INSUFFICIENT_SPACE.Message + " " + message)
 	return true
 }
 
@@ -107,7 +109,7 @@ func reportFreeSpace(logger *Logger, root string) {
 		logger.detail("measure free space", err)
 		return
 	}
-	line := FREE_SPACE
+	line := protocol.FREE_SPACE
 	line.Bytes = free
 	logger.log(line, fmt.Sprintf("%s is free at %s.", byteCountSI(free), root))
 }

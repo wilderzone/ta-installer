@@ -12,6 +12,7 @@ import (
 
 	"wilderzone.org/tai/internal/assets"
 	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/protocol"
 )
 
 // runtimeDirectory returns the directory the compatibility runtime is unpacked into.
@@ -42,7 +43,7 @@ func downloadRuntime(ctx context.Context, logger *Logger, root string) error {
 		return nil
 	}
 
-	logger.log(RUNTIME_DOWNLOADING)
+	logger.log(protocol.RUNTIME_DOWNLOADING)
 	counter := logger.count(1, "Downloading")
 	defer counter.done()
 	progress := counter.measure(config.COMPATIBILITY_RUNTIME.PackedSize)
@@ -66,7 +67,7 @@ func downloadRuntime(ctx context.Context, logger *Logger, root string) error {
 // reported and swallowed rather than failing the whole command.
 func verifyRuntime(ctx context.Context, logger *Logger, arguments arguments) {
 	if runtimeIsMissing(arguments.path) {
-		logger.log(RUNTIME_MISSING)
+		logger.log(protocol.RUNTIME_MISSING)
 		return
 	}
 
@@ -74,7 +75,7 @@ func verifyRuntime(ctx context.Context, logger *Logger, arguments arguments) {
 	if err != nil {
 		// A cancelled run reports the interruption itself; this wasn't skipped.
 		if ctx.Err() == nil {
-			logger.log(RUNTIME_CHECK_SKIPPED, err.Error())
+			logger.log(protocol.RUNTIME_CHECK_SKIPPED, err.Error())
 		}
 		return
 	}
@@ -84,12 +85,12 @@ func verifyRuntime(ctx context.Context, logger *Logger, arguments arguments) {
 		return
 	}
 	if len(damaged) == 0 {
-		logger.log(RUNTIME_VERIFIED)
+		logger.log(protocol.RUNTIME_VERIFIED)
 		return
 	}
-	logger.log(RUNTIME_DAMAGED, assets.Describe(damaged))
+	logger.log(protocol.RUNTIME_DAMAGED, assets.Describe(damaged))
 
-	proceed := arguments.yes || logger.prompt(PROMPT_PROCEED)
+	proceed := arguments.yes || logger.prompt(protocol.PROMPT_PROCEED)
 	if !proceed {
 		return
 	}
@@ -107,7 +108,7 @@ func verifyRuntime(ctx context.Context, logger *Logger, arguments arguments) {
 		logger.detail("replace the compatibility layer", err)
 		return
 	}
-	logger.log(RUNTIME_REPAIRED)
+	logger.log(protocol.RUNTIME_REPAIRED)
 }
 
 // ensureRuntime has the compatibility layer prepared, by asking the play utility to do it.
@@ -127,7 +128,7 @@ func ensureRuntime(ctx context.Context, logger *Logger, root string) error {
 		return nil
 	}
 
-	logger.log(RUNTIME_PREPARING)
+	logger.log(protocol.RUNTIME_PREPARING)
 	command := exec.CommandContext(ctx, launcher, "-prepare")
 	spinner := logger.spin("")
 	output, err := command.CombinedOutput()
@@ -137,11 +138,11 @@ func ensureRuntime(ctx context.Context, logger *Logger, root string) error {
 	}
 	if err != nil {
 		logger.detail("prepare the compatibility layer", fmt.Errorf("%w: %s", err, strings.TrimSpace(string(output))))
-		logger.log(RUNTIME_PREPARE_FAILED)
+		logger.log(protocol.RUNTIME_PREPARE_FAILED)
 		return nil
 	}
 
-	logger.log(RUNTIME_READY)
+	logger.log(protocol.RUNTIME_READY)
 	return nil
 }
 
@@ -184,7 +185,7 @@ func preflight(logger *Logger) bool {
 		return true
 	}
 
-	logger.log(RUNTIME_CHECK_FAILED, strings.Join(problems, ", "))
+	logger.log(protocol.RUNTIME_CHECK_FAILED, strings.Join(problems, ", "))
 
 	// The command is named, never run. Installing these means driving the system's package
 	// manager as root, over a matrix of distributions and drivers where the wrong guess
@@ -193,9 +194,9 @@ func preflight(logger *Logger) bool {
 	// longer than anyone, also only tells the user what's missing.
 	if !drivers.hardware32 {
 		if command := driverInstructions(drivers, distribution()); command != "" {
-			logger.log(RUNTIME_DRIVERS_HINT, command)
+			logger.log(protocol.RUNTIME_DRIVERS_HINT, command)
 			// Sent again as an event, so an interface can offer the command to be copied.
-			logger.event(RUNTIME_DRIVERS_HINT, command)
+			logger.event(protocol.RUNTIME_DRIVERS_HINT, command)
 		}
 	}
 

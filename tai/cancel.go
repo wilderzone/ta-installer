@@ -6,12 +6,9 @@ import (
 	"os"
 	"os/signal"
 	"strings"
-)
 
-// CANCEL_COMMAND can be written to this process's standard input to ask it to stop.
-// The GUI has no console of its own, so on Windows it has no way to send an interrupt
-// signal to the CLI it launched; a line on stdin is the channel it does have.
-const CANCEL_COMMAND = "cancel"
+	"wilderzone.org/tai/internal/protocol"
+)
 
 // cancellation returns the context that long-running commands run under, cancelled
 // with Ctrl+C at a terminal, or with CANCEL_COMMAND from a parent process such as
@@ -36,7 +33,9 @@ func watchInterrupts(cancel context.CancelFunc) {
 	}()
 }
 
-// watchInput cancels the run when CANCEL_COMMAND arrives on standard input.
+// watchInput cancels the run when CANCEL_COMMAND arrives on standard input. The GUI has no
+// console of its own, so on Windows it has no way to send an interrupt signal to the CLI it
+// launched; a line on stdin is the channel it does have.
 //
 // This only listens when stdin is a pipe, which is how a parent process supplies it.
 // At an interactive terminal Ctrl+C already does the job, and reading here would
@@ -49,7 +48,7 @@ func watchInput(cancel context.CancelFunc) {
 	go func() {
 		lines := bufio.NewScanner(os.Stdin)
 		for lines.Scan() {
-			if strings.TrimSpace(lines.Text()) == CANCEL_COMMAND {
+			if strings.TrimSpace(lines.Text()) == protocol.CANCEL_COMMAND {
 				cancel()
 				return
 			}

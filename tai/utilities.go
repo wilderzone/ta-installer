@@ -9,6 +9,7 @@ import (
 
 	"wilderzone.org/tai/internal/assets"
 	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/protocol"
 )
 
 func downloadInstallationUtilities(ctx context.Context, logger *Logger, arguments arguments) error {
@@ -25,7 +26,7 @@ func downloadInstallationUtilities(ctx context.Context, logger *Logger, argument
 		return err
 	}
 
-	logger.log(UTILITIES_SUCCESS)
+	logger.log(protocol.UTILITIES_SUCCESS)
 	return nil
 }
 
@@ -52,7 +53,7 @@ func verifyUtilities(ctx context.Context, logger *Logger, arguments arguments) {
 	if err != nil {
 		// A cancelled run reports the interruption itself; this wasn't skipped.
 		if ctx.Err() == nil {
-			logger.log(UTILITIES_CHECK_SKIPPED, err.Error())
+			logger.log(protocol.UTILITIES_CHECK_SKIPPED, err.Error())
 		}
 		return
 	}
@@ -62,12 +63,12 @@ func verifyUtilities(ctx context.Context, logger *Logger, arguments arguments) {
 		return
 	}
 	if len(damaged) == 0 {
-		logger.log(UTILITIES_VERIFIED)
+		logger.log(protocol.UTILITIES_VERIFIED)
 		return
 	}
-	logger.log(UTILITIES_DAMAGED, assets.Describe(damaged))
+	logger.log(protocol.UTILITIES_DAMAGED, assets.Describe(damaged))
 
-	proceed := arguments.yes || logger.prompt(PROMPT_PROCEED)
+	proceed := arguments.yes || logger.prompt(protocol.PROMPT_PROCEED)
 	if !proceed {
 		return
 	}
@@ -84,7 +85,7 @@ func repairUtilities(ctx context.Context, logger *Logger, root string, damaged [
 	// always unpacks cleanly to staging/Installer.
 	staging, err := os.MkdirTemp("", "tai-utilities-*")
 	if err != nil {
-		logger.log(UTILITIES_FAILURE)
+		logger.log(protocol.UTILITIES_FAILURE)
 		logger.detail("stage utilities repair", err)
 		return
 	}
@@ -95,7 +96,7 @@ func repairUtilities(ctx context.Context, logger *Logger, root string, damaged [
 		if ctx.Err() != nil {
 			return
 		}
-		logger.log(UTILITIES_FAILURE)
+		logger.log(protocol.UTILITIES_FAILURE)
 		logger.detail("download utilities for repair", err)
 		return
 	}
@@ -116,14 +117,14 @@ func repairUtilities(ctx context.Context, logger *Logger, root string, damaged [
 	}
 
 	if len(repaired) != 0 {
-		logger.log(UTILITIES_REPAIRED, strings.Join(repaired, ", "))
+		logger.log(protocol.UTILITIES_REPAIRED, strings.Join(repaired, ", "))
 		err := addUninstallerToRegistry(root, true)
 		logger.detail("add uninstaller to registry", err)
 	}
 
 	if len(locked) != 0 {
 		scheduleUtilitiesReplace(staging, installer, locked)
-		logger.log(UTILITIES_REPAIR_DEFERRED, strings.Join(locked, ", "))
+		logger.log(protocol.UTILITIES_REPAIR_DEFERRED, strings.Join(locked, ", "))
 	} else {
 		_ = os.RemoveAll(staging)
 	}

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/protocol"
 )
 
 // directXInstalled reports whether the part of DirectX 9 that the game needs is installed.
@@ -28,10 +29,10 @@ func prerequisites(ctx context.Context, logger *Logger, arguments arguments) err
 		return nil
 	}
 
-	logger.log(PREREQUISITES_REQUIRED)
+	logger.log(protocol.PREREQUISITES_REQUIRED)
 
 	// Download the prerequisites asset.
-	logger.log(PREREQUISITES_DOWNLOADING)
+	logger.log(protocol.PREREQUISITES_DOWNLOADING)
 	spinner := logger.spin("")
 	err := download(ctx, config.DEFAULT_REPO, arguments.path, config.PREREQUISITES, nil)
 	spinner.stop()
@@ -42,7 +43,7 @@ func prerequisites(ctx context.Context, logger *Logger, arguments arguments) err
 		return userErrorf(err, "Couldn't install the DirectX 9 package.")
 	}
 
-	logger.log(PREREQUISITES_INSTALLING)
+	logger.log(protocol.PREREQUISITES_INSTALLING)
 
 	// Run both DX9 installation stages. The first stage only unpacks the
 	// redistributable into the temp directory, so it needs no special permissions.

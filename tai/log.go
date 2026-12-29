@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/protocol"
 )
 
 type Counter struct {
@@ -29,7 +29,7 @@ func (c *Counter) next(message string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.index++
-	progress := PROGRESS
+	progress := protocol.PROGRESS
 	progress.Index = c.index
 	progress.Total = c.total
 	c.spinner.update(c.status())
@@ -52,18 +52,6 @@ func (c *Counter) status() string {
 func (c *Counter) done() {
 	c.progress.stop()
 	c.spinner.stop()
-}
-
-type LogLine struct {
-	Index   int    `json:"index,omitempty"`
-	Total   int    `json:"total,omitempty"`
-	// Set on the lines a measured download reports itself with: the bytes received so
-	// far, the bytes expected in total, and the smoothed transfer rate per second.
-	Bytes   uint64 `json:"bytes,omitempty"`
-	Size    uint64 `json:"size,omitempty"`
-	Rate    uint64 `json:"rate,omitempty"`
-	Message string `json:"message"`
-	Type    string `json:"type"`
 }
 
 type Logger struct {
@@ -106,104 +94,24 @@ type Spinner struct {
 	finished chan struct{}
 }
 
-var (
-	ASSET_CREATED             = LogLine{Type: "ASSET_CREATED", Message: ""}
-	ASSETS_ARE_DAMAGED        = LogLine{Type: "ASSETS_ARE_DAMAGED", Message: ""}
-	CHECKING_ASSETS           = LogLine{Type: "CHECKING_ASSETS", Message: "Checking assets..."}
-	CHECKING_FOR_UPDATES      = LogLine{Type: "CHECKING_FOR_UPDATES", Message: "Checking for updates..."}
-	DOWNLOAD_COMPLETE         = LogLine{Type: "DOWNLOAD_COMPLETE", Message: ""}
-	DOWNLOAD_PROGRESS         = LogLine{Type: "DOWNLOAD_PROGRESS", Message: ""}
-	DOWNLOAD_STARTED          = LogLine{Type: "DOWNLOAD_STARTED", Message: ""}
-	DOWNLOADING_MANIFEST      = LogLine{Type: "DOWNLOADING_MANIFEST", Message: "Downloading manifest from:"}
-	FREE_SPACE                = LogLine{Type: "FREE_SPACE", Message: ""}
-	INSTALL_FAILURE           = LogLine{Type: "INSTALL_FAILURE", Message: "Installation failed."}
-	INSTALL_FOUND             = LogLine{Type: "INSTALL_FOUND", Message: "Installation found."}
-	INSTALL_INTERRUPTED       = LogLine{Type: "INSTALL_INTERRUPTED", Message: "Installation interrupted. Run \"install\" or \"verify\" again to finish installing."}
-	INSTALL_NOT_FOUND         = LogLine{Type: "INSTALL_NOT_FOUND", Message: "Installation not found."}
-	INSTALL_PARTIAL           = LogLine{Type: "INSTALL_PARTIAL", Message: "Partially installed. You may need to run the \"verify\" command."}
-	INSTALL_SUCCESS           = LogLine{Type: "INSTALL_SUCCESS", Message: "Installed."}
-	INSTALL_UP_TO_DATE        = LogLine{Type: "INSTALL_UP_TO_DATE", Message: ""}
-	INSTALL_VERIFIED          = LogLine{Type: "INSTALL_VERIFIED", Message: "Installation verified."}
-	INSTALLING                = LogLine{Type: "INSTALLING", Message: "Installing..."}
-	INSTALLING_DEPENDENCIES   = LogLine{Type: "INSTALLING_DEPENDENCIES", Message: "Also installing required assets:"}
-	INSUFFICIENT_SPACE        = LogLine{Type: "INSUFFICIENT_SPACE", Message: "There may not be enough free space."}
-	INTERRUPTED               = LogLine{Type: "INTERRUPTED", Message: "Interrupted."}
-	MANIFEST_CONTENTS         = LogLine{Type: "MANIFEST_CONTENTS", Message: ""}
-	MANIFEST_CREATED          = LogLine{Type: "MANIFEST_CREATED", Message: ""}
-	MANIFEST_UNREADABLE       = LogLine{Type: "MANIFEST_UNREADABLE", Message: ""}
-	PATCHING_ASSETS           = LogLine{Type: "PATCHING_ASSETS", Message: "Patching assets..."}
-	PREREQUISITES_DOWNLOADING = LogLine{Type: "PREREQUISITES_DOWNLOADING", Message: "Downloading DirectX 9..."}
-	PREREQUISITES_FAILED      = LogLine{Type: "PREREQUISITES_FAILED", Message: "Failed to install DirectX 9:"}
-	PREREQUISITES_INSTALLING  = LogLine{Type: "PREREQUISITES_INSTALLING", Message: "Installing DirectX 9..."}
-	PREREQUISITES_REQUIRED    = LogLine{Type: "PREREQUISITES_REQUIRED", Message: "DirectX 9 needs to be installed before continuing."}
-	PROMPT_PROCEED            = LogLine{Type: "PROMPT_PROCEED", Message: "Proceed? [y/N] "}
-	PROMPT_UNINSTALL_ANYWAY   = LogLine{Type: "PROMPT_UNINSTALL_ANYWAY", Message: "Remove all files in this folder anyway? [y/N] "}
-	READING_LOCAL_MANIFEST    = LogLine{Type: "READING_LOCAL_MANIFEST", Message: "Reading local manifest from:"}
-	READING_MANIFEST_FAILED   = LogLine{Type: "READING_MANIFEST_FAILED", Message: "Failed to read manifest:"}
-	REDOWNLOADING             = LogLine{Type: "REDOWNLOADING", Message: "Redownloading..."}
-	REPO_FOUND                = LogLine{Type: "REPO_FOUND", Message: "Repository found."}
-	REPO_NOT_FOUND            = LogLine{Type: "REPO_NOT_FOUND", Message: "Repository not found."}
-	RUNTIME_CHECK_FAILED      = LogLine{Type: "RUNTIME_CHECK_FAILED", Message: "The compatibility layer may not run on this system:"}
-	RUNTIME_CHECK_SKIPPED     = LogLine{Type: "RUNTIME_CHECK_SKIPPED", Message: "Couldn't check the compatibility layer:"}
-	RUNTIME_DAMAGED           = LogLine{Type: "RUNTIME_DAMAGED", Message: "The compatibility layer is damaged:"}
-	RUNTIME_DOWNLOADING       = LogLine{Type: "RUNTIME_DOWNLOADING", Message: "Downloading the compatibility layer..."}
-	RUNTIME_DRIVERS_HINT      = LogLine{Type: "RUNTIME_DRIVERS_HINT", Message: fmt.Sprintf("%s is a 32-bit program, so it needs 32-bit drivers for your graphics card. Install them with:", config.PRODUCT_NAME)}
-	RUNTIME_MISSING           = LogLine{Type: "RUNTIME_MISSING", Message: "The compatibility layer is missing. Run \"install\" or \"verify\" to restore it."}
-	RUNTIME_PREPARE_FAILED    = LogLine{Type: "RUNTIME_PREPARE_FAILED", Message: "Couldn't prepare the compatibility layer. It will be prepared the first time the game is started."}
-	RUNTIME_PREPARING         = LogLine{Type: "RUNTIME_PREPARING", Message: "Preparing the compatibility layer..."}
-	RUNTIME_READY             = LogLine{Type: "RUNTIME_READY", Message: "Compatibility layer ready."}
-	RUNTIME_REPAIRED          = LogLine{Type: "RUNTIME_REPAIRED", Message: "Replaced the compatibility layer."}
-	RUNTIME_VERIFIED          = LogLine{Type: "RUNTIME_VERIFIED", Message: "Compatibility layer verified."}
-	SETTINGS_REMOVE_FAILURE   = LogLine{Type: "SETTINGS_REMOVE_FAILURE", Message: "Failed to remove the game's settings. You may need to delete this folder manually:"}
-	SHORTCUTS_FAILURE         = LogLine{Type: "SHORTCUTS_FAILURE", Message: "Failed to create shortcuts. " + config.SHORTCUTS_FAILURE_HINT}
-	SHORTCUTS_SUCCESS         = LogLine{Type: "SHORTCUTS_SUCCESS", Message: "Created shortcuts."}
-	SHORTCUTS_REMOVE_FAILURE  = LogLine{Type: "SHORTCUTS_REMOVE_FAILURE", Message: "Failed to remove some shortcuts. You may need to delete them manually."}
-	UNINSTALL_DEPENDENTS      = LogLine{Type: "UNINSTALL_DEPENDENTS", Message: "Uninstalling the selected assets will also remove these assets:"}
-	UNINSTALL_EVERYTHING      = LogLine{Type: "UNINSTALL_EVERYTHING", Message: fmt.Sprintf("Are you sure you want to uninstall %s?", config.PRODUCT_NAME)}
-	UNINSTALL_FAILURE         = LogLine{Type: "UNINSTALL_FAILURE", Message: "Failed to uninstall."}
-	UNINSTALL_INTERRUPTED     = LogLine{Type: "UNINSTALL_INTERRUPTED", Message: "Uninstall interrupted. Run \"uninstall\" again to remove the remaining files."}
-	UNINSTALL_MATCHED_ALL     = LogLine{Type: "UNINSTALL_MATCHED_ALL", Message: "The provided filters match all assets. This will remove the entire installation."}
-	UNINSTALL_ORPHANS         = LogLine{Type: "UNINSTALL_ORPHANS", Message: "Also removing assets that are no longer needed:"}
-	UNINSTALL_PARTIAL         = LogLine{Type: "UNINSTALL_PARTIAL", Message: "Partially uninstalled. You may need to manually remove some files from:"}
-	UNINSTALL_SUCCESS         = LogLine{Type: "UNINSTALL_SUCCESS", Message: "Uninstalled."}
-	UNINSTALLING              = LogLine{Type: "UNINSTALLING", Message: "Uninstalling..."}
-	UPDATE_FAILURE            = LogLine{Type: "UPDATE_FAILURE", Message: "Update failed."}
-	UPDATE_FOUND              = LogLine{Type: "UPDATE_FOUND", Message: "Update found:"}
-	UPDATE_INTERRUPTED        = LogLine{Type: "UPDATE_INTERRUPTED", Message: "Update interrupted. Run \"update\" or \"verify\" again to finish updating."}
-	UPDATE_PARTIAL            = LogLine{Type: "UPDATE_PARTIAL", Message: "Partially updated. You may need to run the \"verify\" command."}
-	UPDATE_SUCCESS            = LogLine{Type: "UPDATE_SUCCESS", Message: "Updated."}
-	UTILITIES_CHECK_SKIPPED   = LogLine{Type: "UTILITIES_CHECK_SKIPPED", Message: "Couldn't check the installation utilities:"}
-	UTILITIES_DAMAGED         = LogLine{Type: "UTILITIES_DAMAGED", Message: "Installation utilities are damaged:"}
-	UTILITIES_FAILURE         = LogLine{Type: "UTILITIES_FAILURE", Message: "Couldn't setup the installation utilities package. " + config.UTILITIES_FAILURE_HINT}
-	UTILITIES_REPAIR_DEFERRED = LogLine{Type: "UTILITIES_REPAIR_DEFERRED", Message: "The following utilities are in use and will be replaced after this window is closed:"}
-	UTILITIES_REPAIRED        = LogLine{Type: "UTILITIES_REPAIRED", Message: "Repaired installation utilities:"}
-	UTILITIES_SUCCESS         = LogLine{Type: "UTILITIES_SUCCESS", Message: "Downloaded installation utilities."}
-	UTILITIES_VERIFIED        = LogLine{Type: "UTILITIES_VERIFIED", Message: "Installation utilities verified."}
-	VERIFY_INTERRUPTED        = LogLine{Type: "VERIFY_INTERRUPTED", Message: "Verification interrupted. Run \"verify\" again to finish checking the installation."}
-	VERSION_GAME              = LogLine{Type: "VERSION_GAME", Message: "Game version:"}
-	VERSION_INSTALLER         = LogLine{Type: "VERSION_INSTALLER", Message: "Installer version:"}
-	PROGRESS                  = LogLine{Type: "PROGRESS", Index: 0, Total: 0, Message: ""}
-	ERROR                     = LogLine{Type: "ERROR", Message: ""}
-)
-
 // interruption returns the line to log when the given subcommand is cancelled part-way
 // through. Each one names the command to run to pick up where the cancelled one left off,
 // so an interrupted run is never a dead end.
-func interruption(method string) LogLine {
+func interruption(method string) protocol.Line {
 	switch method {
 		case "install":
-			return INSTALL_INTERRUPTED
+			return protocol.INSTALL_INTERRUPTED
 
 		case "uninstall":
-			return UNINSTALL_INTERRUPTED
+			return protocol.UNINSTALL_INTERRUPTED
 
 		case "update":
-			return UPDATE_INTERRUPTED
+			return protocol.UPDATE_INTERRUPTED
 
 		case "verify":
-			return VERIFY_INTERRUPTED
+			return protocol.VERIFY_INTERRUPTED
 	}
-	return INTERRUPTED
+	return protocol.INTERRUPTED
 }
 
 const (
@@ -365,7 +273,7 @@ func (l *Logger) fail(err error) {
 
 	if l.machine {
 		// Structured error line on stderr, so it never corrupts stdout data.
-		line := ERROR
+		line := protocol.ERROR
 		line.Message = err.Error()
 		json.NewEncoder(os.Stderr).Encode(line)
 		return
@@ -386,13 +294,13 @@ func (l *Logger) fail(err error) {
 	}
 }
 
-func (l *Logger) log(message LogLine, additional ...any) {
+func (l *Logger) log(message protocol.Line, additional ...any) {
 	if l.silent {
 		return
 	}
 
 	// In machine mode, and for certain message types, retain only the additional data.
-	if l.machine && (message.Type == VERSION_GAME.Type || message.Type == VERSION_INSTALLER.Type) {
+	if l.machine && (message.Type == protocol.VERSION_GAME.Type || message.Type == protocol.VERSION_INSTALLER.Type) {
 		message.Message = fmt.Sprint(additional...)
 	} else {
 		message.Message = strings.TrimSpace(message.Message + " " + fmt.Sprint(additional...))
@@ -413,7 +321,7 @@ func (l *Logger) log(message LogLine, additional ...any) {
 			l.error(err.Error())
 		}
 	} else {
-		if message.Type == "PROGRESS" {
+		if message.Type == protocol.PROGRESS.Type {
 			counter := l.colour(fmt.Sprintf("[%d/%d] ", message.Index, message.Total), GREY)
 			message.Message = counter + message.Message
 		}
@@ -431,7 +339,7 @@ func (l *Logger) log(message LogLine, additional ...any) {
 // already been written.
 //
 // Only the value is sent, and only under -p, not -m where log already writes all lines as JSON.
-func (l *Logger) event(message LogLine, value ...any) {
+func (l *Logger) event(message protocol.Line, value ...any) {
 	if !l.progress || l.machine {
 		return
 	}
@@ -442,7 +350,7 @@ func (l *Logger) event(message LogLine, value ...any) {
 // logProgress writes a line describing a download in flight. Unlike the ordinary log
 // lines, this one is always JSON, in every mode: it is emitted several times a second for
 // an interface to read, and a person watching a terminal is shown the spinner instead.
-func (l *Logger) logProgress(message LogLine) {
+func (l *Logger) logProgress(message protocol.Line) {
 	if l.silent {
 		return
 	}
@@ -473,7 +381,7 @@ func (l *Logger) plural(count int, singular string, plural string) string {
 	return plural
 }
 
-func (l *Logger) prompt(message LogLine) bool {
+func (l *Logger) prompt(message protocol.Line) bool {
 	l.stopSpinner() // The spinner would otherwise redraw over what the user types.
 
 	line := ""

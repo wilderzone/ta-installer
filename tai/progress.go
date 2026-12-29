@@ -6,6 +6,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"wilderzone.org/tai/internal/protocol"
 )
 
 // PROGRESS_INTERVAL is how often a measured download reports its progress. Often
@@ -49,7 +51,7 @@ func (c *Counter) measure(size uint64) *Progress {
 		finished: make(chan struct{}),
 	}
 	c.progress = progress
-	progress.report(DOWNLOAD_STARTED)
+	progress.report(protocol.DOWNLOAD_STARTED)
 	go progress.run()
 	return progress
 }
@@ -66,7 +68,7 @@ func (p *Progress) run() {
 
 			case <-ticker.C:
 				p.sample()
-				p.report(DOWNLOAD_PROGRESS)
+				p.report(protocol.DOWNLOAD_PROGRESS)
 		}
 	}
 }
@@ -90,7 +92,7 @@ func (p *Progress) sample() {
 //
 // The lines carry the spinner's summary as their message, so an interface that shows the
 // progress as text can use the same words instead of composing its own.
-func (p *Progress) report(template LogLine) {
+func (p *Progress) report(template protocol.Line) {
 	if p.counter.logger.progress {
 		line := template
 		line.Bytes = p.received.Load()
@@ -114,7 +116,7 @@ func (p *Progress) stop() {
 		close(p.quit)
 		<-p.finished // Wait for the last report, so nothing lands after the final line.
 		p.rate.Store(0)
-		p.report(DOWNLOAD_COMPLETE)
+		p.report(protocol.DOWNLOAD_COMPLETE)
 	})
 }
 

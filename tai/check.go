@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+
+	"wilderzone.org/tai/internal/protocol"
 )
 
 // Handle the "check" command.
@@ -16,17 +18,17 @@ func Check(logger *Logger, arguments arguments) error {
 	_, err := readManifest(logger, arguments.path)
 	if errors.Is(err, fs.ErrNotExist) {
 		// No manifest means no installation. This is an expected outcome.
-		logger.log(INSTALL_NOT_FOUND)
+		logger.log(protocol.INSTALL_NOT_FOUND)
 		return nil
 	}
 	if err != nil {
 		// The manifest exists but couldn't be read. Reported as a line of
 		// its own as well, so an interface can tell it apart from any other error.
-		logger.log(MANIFEST_UNREADABLE, fmt.Sprintf("Found an installation at %s, but its manifest couldn't be read.", arguments.path))
+		logger.log(protocol.MANIFEST_UNREADABLE, fmt.Sprintf("Found an installation at %s, but its manifest couldn't be read.", arguments.path))
 		return userErrorf(err, "Couldn't identify the installation's files.")
 	}
 
-	logger.log(INSTALL_FOUND)
+	logger.log(protocol.INSTALL_FOUND)
 	return nil
 }
 
@@ -38,17 +40,17 @@ func CheckRepo(ctx context.Context, logger *Logger, arguments arguments) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		logger.log(REPO_NOT_FOUND)
+		logger.log(protocol.REPO_NOT_FOUND)
 		return nil
 	}
 
-	logger.log(REPO_FOUND)
+	logger.log(protocol.REPO_FOUND)
 	return nil
 }
 
 // Handle the "check-updates" command.
 func CheckUpdates(ctx context.Context, logger *Logger, arguments arguments) error {
-	logger.log(CHECKING_FOR_UPDATES)
+	logger.log(protocol.CHECKING_FOR_UPDATES)
 
 	localManifest, err := readManifest(logger, arguments.path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -65,12 +67,12 @@ func CheckUpdates(ctx context.Context, logger *Logger, arguments arguments) erro
 	// Compare the version fields of the local and remote manifests.
 	if localManifest.Version >= remoteManifest.Version {
 		version := logger.colour(fmt.Sprintf("v%d", localManifest.Version), GREEN)
-		logger.log(INSTALL_UP_TO_DATE, "Installation is up to date: " + version)
+		logger.log(protocol.INSTALL_UP_TO_DATE, "Installation is up to date: " + version)
 		return nil
 	}
 	old := logger.colour(fmt.Sprintf("v%d", localManifest.Version), RED)
 	new := logger.colour(fmt.Sprintf("v%d", remoteManifest.Version), GREEN)
-	logger.log(UPDATE_FOUND, fmt.Sprintf("%s → %s\n", old, new))
+	logger.log(protocol.UPDATE_FOUND, fmt.Sprintf("%s → %s\n", old, new))
 
 	return nil
 }

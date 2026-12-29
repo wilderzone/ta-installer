@@ -13,6 +13,7 @@ import (
 	"github.com/jxeng/shortcut"
 	"wilderzone.org/tai/internal/config"
 	"wilderzone.org/tai/internal/installation"
+	"wilderzone.org/tai/internal/protocol"
 )
 
 // createShortcut creates a single shortcut, pinning the goroutine to its OS thread for the
@@ -178,6 +179,6 @@ func createShortcuts(logger *Logger, root string, includeDesktopShortcuts bool) 
 		}
 	}
 
-	logger.log(SHORTCUTS_SUCCESS)
+	logger.log(protocol.SHORTCUTS_SUCCESS)
 	return nil
 }

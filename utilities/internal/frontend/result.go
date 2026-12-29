@@ -5,39 +5,48 @@ import (
 	"strings"
 
 	"github.com/ncruces/zenity"
+	"wilderzone.org/tai/internal/protocol"
 )
 
 const DETAILS_BUTTON = "Show Details"
 
+// INTERRUPTIONS are the lines that report a run that was cancelled part-way through.
+var INTERRUPTIONS = map[string]bool{
+	protocol.INTERRUPTED.Type:           true,
+	protocol.INSTALL_INTERRUPTED.Type:   true,
+	protocol.UNINSTALL_INTERRUPTED.Type: true,
+	protocol.UPDATE_INTERRUPTED.Type:    true,
+	protocol.VERIFY_INTERRUPTED.Type:    true,
+}
+
 // FAILURES are the lines that report a run that failed outright. The CLI reports these as
 // findings rather than errors, so it still exits cleanly after FAILURES.
 var FAILURES = map[string]bool{
-	"INSTALL_FAILURE":   true,
-	"UNINSTALL_FAILURE": true,
-	"UPDATE_FAILURE":    true,
+	protocol.INSTALL_FAILURE.Type:   true,
+	protocol.UNINSTALL_FAILURE.Type: true,
+	protocol.UPDATE_FAILURE.Type:    true,
 }
 
 // PARTIALS are the lines that report a run that only managed some of its work.
 // Like FAILURES, the CLI still exits cleanly after PARTIALS.
 var PARTIALS = map[string]bool{
-	"INSTALL_PARTIAL":   true,
-	"UNINSTALL_PARTIAL": true,
-	"UPDATE_PARTIAL":    true,
+	protocol.INSTALL_PARTIAL.Type:   true,
+	protocol.UNINSTALL_PARTIAL.Type: true,
+	protocol.UPDATE_PARTIAL.Type:    true,
 }
 
 // WARNINGS are the lines that report something the user should know about,
 // even though the run as a whole succeeded.
 var WARNINGS = map[string]bool{
-	"PREREQUISITES_FAILED":      true,
-	"RUNTIME_CHECK_FAILED":      true,
-	"RUNTIME_CHECK_SKIPPED":     true,
-	"RUNTIME_MISSING":           true,
-	"RUNTIME_PREPARE_FAILED":    true,
-	"SETTINGS_REMOVE_FAILURE":   true,
-	"SHORTCUTS_FAILURE":         true,
-	"SHORTCUTS_REMOVE_FAILURE":  true,
-	"UTILITIES_CHECK_SKIPPED":   true,
-	"UTILITIES_REPAIR_DEFERRED": true,
+	protocol.RUNTIME_CHECK_FAILED.Type:      true,
+	protocol.RUNTIME_CHECK_SKIPPED.Type:     true,
+	protocol.RUNTIME_MISSING.Type:           true,
+	protocol.RUNTIME_PREPARE_FAILED.Type:    true,
+	protocol.SETTINGS_REMOVE_FAILURE.Type:   true,
+	protocol.SHORTCUTS_FAILURE.Type:         true,
+	protocol.SHORTCUTS_REMOVE_FAILURE.Type:  true,
+	protocol.UTILITIES_CHECK_SKIPPED.Type:   true,
+	protocol.UTILITIES_REPAIR_DEFERRED.Type: true,
 }
 
 // outcome gathers what the result dialog needs to know from the CLI's lines.
@@ -55,13 +64,13 @@ type outcome struct {
 }
 
 // observe records a line from the CLI's standard output.
-func (o *outcome) observe(l line) {
+func (o *outcome) observe(l protocol.Line) {
 	if o.seen == nil {
 		o.seen = map[string]bool{}
 	}
 	o.seen[l.Type] = true
 
-	if l.Type == "INTERRUPTED" || strings.HasSuffix(l.Type, "_INTERRUPTED") {
+	if INTERRUPTIONS[l.Type] {
 		o.interrupted = l.Message
 	}
 	if FAILURES[l.Type] {
@@ -73,7 +82,7 @@ func (o *outcome) observe(l line) {
 	if WARNINGS[l.Type] {
 		o.warnings = append(o.warnings, l.Message)
 	}
-	if l.Type == "INSUFFICIENT_SPACE" {
+	if l.Type == protocol.INSUFFICIENT_SPACE.Type {
 		o.shortOfSpace = l.Message
 	}
 }

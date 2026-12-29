@@ -12,6 +12,7 @@ import (
 
 	"wilderzone.org/tai/internal/config"
 	"wilderzone.org/tai/internal/installation"
+	"wilderzone.org/tai/internal/protocol"
 )
 
 // desktopEntry is the subset of the Desktop Entry specification TAI writes.
@@ -395,7 +396,7 @@ func createShortcuts(logger *Logger, root string, includeDesktopShortcuts bool) 
 		}
 	}
 
-	logger.log(SHORTCUTS_SUCCESS)
+	logger.log(protocol.SHORTCUTS_SUCCESS)
 	return nil
 }
 

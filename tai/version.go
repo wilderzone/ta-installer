@@ -6,11 +6,12 @@ import (
 	"io/fs"
 
 	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/protocol"
 )
 
 // Handle the "version" command.
 func Version(ctx context.Context, logger *Logger, arguments arguments) error {
-	logger.log(VERSION_INSTALLER, config.VERSION)
+	logger.log(protocol.VERSION_INSTALLER, config.VERSION)
 
 	if len(arguments.path) != 0 {
 		manifest, err := readManifest(logger, arguments.path)
@@ -20,7 +21,7 @@ func Version(ctx context.Context, logger *Logger, arguments arguments) error {
 		if err != nil {
 			return userErrorf(err, "Failed to read the installation's version at %s.", arguments.path)
 		}
-		logger.log(VERSION_GAME, manifest.Version)
+		logger.log(protocol.VERSION_GAME, manifest.Version)
 	}
 
 	return nil

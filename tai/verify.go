@@ -9,6 +9,7 @@ import (
 
 	"wilderzone.org/tai/internal/assets"
 	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/protocol"
 )
 
 // Handle the "verify" command.
@@ -35,15 +36,15 @@ func Verify(ctx context.Context, logger *Logger, arguments arguments) error {
 
 	if len(damaged) != 0 {
 		message := logger.plural(len(damaged), "asset is damaged and needs", "assets are damaged and need") + " to be redownloaded. "
-		logger.log(ASSETS_ARE_DAMAGED, fmt.Sprintf("%d %s", len(damaged), message))
+		logger.log(protocol.ASSETS_ARE_DAMAGED, fmt.Sprintf("%d %s", len(damaged), message))
 		// Redownloading is already asked about, so a lack of space is only worth a warning before it.
 		if checkFreeSpace(logger, arguments.path, damaged, "the repair") && arguments.stopIfShort {
 			return stoppedShort()
 		}
 
-		proceed := arguments.yes || logger.prompt(PROMPT_PROCEED)
+		proceed := arguments.yes || logger.prompt(protocol.PROMPT_PROCEED)
 		if proceed {
-			logger.log(REDOWNLOADING)
+			logger.log(protocol.REDOWNLOADING)
 			failed := downloadAssets(ctx, logger, arguments, damaged, "Downloaded")
 			if err := ctx.Err(); err != nil {
 				return err
@@ -70,7 +71,7 @@ func Verify(ctx context.Context, logger *Logger, arguments arguments) error {
 	logger.detail("add uninstaller to registry", err)
 	err = createShortcuts(logger, arguments.path, arguments.shortcuts)
 	if err != nil {
-		logger.log(SHORTCUTS_FAILURE)
+		logger.log(protocol.SHORTCUTS_FAILURE)
 		logger.detail("create shortcuts", err)
 	}
 
@@ -81,7 +82,7 @@ func Verify(ctx context.Context, logger *Logger, arguments arguments) error {
 		return err
 	}
 
-	logger.log(INSTALL_VERIFIED)
+	logger.log(protocol.INSTALL_VERIFIED)
 	return nil
 }
 
