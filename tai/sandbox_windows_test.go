@@ -13,6 +13,9 @@ import (
 // PACKAGED_FILES has a file from each of the packages that TAI looks after itself.
 var PACKAGED_FILES = []string{"Installer/play.exe"}
 
+// WITHOUT_DIRECTX is a file that has a sandbox go without DirectX, if it's in the sandbox's home.
+const WITHOUT_DIRECTX = "without-directx"
+
 // enterSandbox points everything outside the installation at the given home. Without this, the
 // CLI would create and delete the real user's shortcuts, settings, and Registry entry.
 func enterSandbox(home string) {
@@ -26,7 +29,7 @@ func enterSandbox(home string) {
 		path := filepath.Join(home, folders[folder])
 		return path, os.MkdirAll(path, os.FileMode(0755))
 	}
-	directXInstalled = func() bool { return true }
+	directXInstalled = func() bool { return !fileExists(filepath.Join(home, WITHOUT_DIRECTX)) }
 }
 
 // cleanSandbox removes what a sandbox leaves in the Registry, if anything.

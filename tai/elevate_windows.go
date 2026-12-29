@@ -81,7 +81,7 @@ func runElevated(path string, arguments ...string) error {
 	if err != nil {
 		var exitErr *exec.ExitError
 		if errors.As(err, &exitErr) && exitErr.ExitCode() == ERROR_CANCELLED {
-			return userErrorf(err, "DirectX 9 wasn't installed because administrator permission was declined. Run the installer again and accept the prompt to finish setting up.")
+			return userErrorf(err, "DirectX 9 wasn't installed because administrator permission was declined. Try again and accept the prompt to finish setting up.")
 		}
 		return fmt.Errorf("run %s as administrator: %w", path, err)
 	}

@@ -71,3 +71,21 @@ func TestUninstallCanBeFinishedOnceTheGameIsClosed(t *testing.T) {
 		t.Error("the uninstaller is still in the Registry")
 	}
 }
+
+func TestVerifyDoesntPassWithoutDirectX(t *testing.T) {
+	s := newSandbox(t)
+	s.repo.publish(1, CORE)
+	s.tai("install", "-y").expect(0, "INSTALL_SUCCESS")
+
+	// The CDN doesn't have it either, so nothing is ever really installed.
+	missing := filepath.Join(s.home, WITHOUT_DIRECTX)
+	if err := os.WriteFile(missing, nil, os.FileMode(0644)); err != nil {
+		t.Fatalf("take DirectX away: %v", err)
+	}
+	s.tai("verify", "-y").expect(1, "PREREQUISITES_DOWNLOADING", "ERROR")
+
+	if err := os.Remove(missing); err != nil {
+		t.Fatalf("put DirectX back: %v", err)
+	}
+	s.tai("verify", "-y").expect(0, "INSTALL_VERIFIED")
+}
