@@ -198,6 +198,27 @@ func TestUninstallAnAsset(t *testing.T) {
 	s.expectManifest(1, "Core (automatic)", "Raindance")
 }
 
+func TestUninstallAnAssetThatCantBeRemovedYet(t *testing.T) {
+	s := newSandbox(t)
+	s.repo.publish(1, CORE, TEXTURES, RAINDANCE)
+	s.tai("install", "-y").expect(0, "INSTALL_SUCCESS")
+	// A directory with something in it can't be removed as a file.
+	if err := os.Remove(s.path(RAINDANCE.file())); err != nil {
+		t.Fatalf("make way for the directory: %v", err)
+	}
+	s.write(RAINDANCE.file() + "/file.txt", "")
+
+	s.tai("uninstall", "--remove=Raindance,Map Textures").expect(0, "UNINSTALL_PARTIAL")
+	s.expectManifest(1, "Core", "Raindance")
+
+	// It's still listed, so it can be removed once nothing's stopping it.
+	if err := os.RemoveAll(s.path(RAINDANCE.file())); err != nil {
+		t.Fatalf("remove the directory: %v", err)
+	}
+	s.tai("uninstall", "--remove=Raindance").expect(0, "UNINSTALL_SUCCESS")
+	s.expectManifest(1, "Core")
+}
+
 // The uninstall utility runs the CLI that's installed beside it, and removes them both afterwards.
 func TestUninstallFromInsideLeavesTheUtilities(t *testing.T) {
 	s := newSandbox(t)

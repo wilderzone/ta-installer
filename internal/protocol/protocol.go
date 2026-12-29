@@ -84,7 +84,7 @@ var (
 	UNINSTALL_INTERRUPTED     = Line{Type: "UNINSTALL_INTERRUPTED", Message: "Uninstall interrupted. Run \"uninstall\" again to remove the remaining files."}
 	UNINSTALL_MATCHED_ALL     = Line{Type: "UNINSTALL_MATCHED_ALL", Message: "The provided filters match all assets. This will remove the entire installation."}
 	UNINSTALL_ORPHANS         = Line{Type: "UNINSTALL_ORPHANS", Message: "Also removing assets that are no longer needed:"}
-	UNINSTALL_PARTIAL         = Line{Type: "UNINSTALL_PARTIAL", Message: "Partially uninstalled. You may need to manually remove some files from:"}
+	UNINSTALL_PARTIAL         = Line{Type: "UNINSTALL_PARTIAL", Message: "Partially uninstalled. Make sure the game isn't running, then try again to remove the remaining files from:"}
 	UNINSTALL_SUCCESS         = Line{Type: "UNINSTALL_SUCCESS", Message: "Uninstalled."}
 	UNINSTALLING              = Line{Type: "UNINSTALLING", Message: "Uninstalling..."}
 	UPDATE_FAILURE            = Line{Type: "UPDATE_FAILURE", Message: "Update failed."}

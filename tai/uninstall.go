@@ -100,7 +100,7 @@ func Uninstall(ctx context.Context, console *Console, arguments arguments) error
 	survivorFiles := assetFilePaths(arguments.path, survivors)
 	counter := console.Count(len(toRemove), "Removing")
 	defer counter.Done()
-	failed := 0
+	removed := []Asset{}
 	prune := map[string]bool{}
 	for _, asset := range toRemove {
 		// Stop before rewriting the manifest: leaving it listing the assets that are
@@ -112,17 +112,19 @@ func Uninstall(ctx context.Context, console *Console, arguments arguments) error
 		err := removeAssetFiles(arguments.path, asset, survivorFiles, prune)
 		if err != nil {
 			message += ": " + console.Red("Failed") + ": " + err.Error()
-			failed += 1
 		} else {
 			message += ": " + console.Green("Removed")
+			removed = append(removed, asset)
 		}
 		counter.Next(message)
 	}
 	pruneEmptyDirectories(arguments.path, prune)
 
-	// Rewrite the manifest so it reflects the assets that remain installed. Keep the
-	// existing version - the surviving assets are unchanged.
-	err = installation.WriteManifest(arguments.path, Manifest{Assets: survivors, Version: installed.Version})
+	// Rewrite the manifest so it reflects the assets that remain installed, including any that
+	// couldn't be removed, so that another `uninstall` can try again. Keep the existing
+	// version - the surviving assets are unchanged.
+	remaining := assets.DifferenceByName(installed.Assets, removed)
+	err = installation.WriteManifest(arguments.path, Manifest{Assets: remaining, Version: installed.Version})
 	if err != nil {
 		return userErrorf(err, "Removed the assets, but couldn't update the manifest at %s.", arguments.path)
 	}
@@ -131,9 +133,9 @@ func Uninstall(ctx context.Context, console *Console, arguments arguments) error
 	err = addUninstallerToRegistry(arguments.path, installed.Version, true)
 	console.Detail("add uninstaller to registry", err)
 
-	if failed == len(toRemove) {
+	if len(removed) == 0 {
 		console.Log(protocol.UNINSTALL_FAILURE)
-	} else if failed != 0 {
+	} else if len(removed) != len(toRemove) {
 		console.Log(protocol.UNINSTALL_PARTIAL, arguments.path)
 	} else {
 		console.Log(protocol.UNINSTALL_SUCCESS)
@@ -167,14 +169,23 @@ func removeInstallation(ctx context.Context, console *Console, root string, incl
 		targets = append(targets, entry)
 	}
 
+	// Another `uninstall` needs the utilities and the manifest, so they're removed last, and only
+	// if everything else has been.
+	last := []string{config.INSTALLATION_UTILITIES_DIRECTORY, config.MANIFEST_NAME}
+	slices.SortStableFunc(targets, func(a os.DirEntry, b os.DirEntry) int {
+		return slices.Index(last, a.Name()) - slices.Index(last, b.Name())
+	})
+
 	counter := console.Count(len(targets), "Removing")
 	defer counter.Done()
+	removed := 0
 	failed := 0
 	for _, entry := range targets {
-		// Whatever is left keeps the shortcuts and the Registry entry pointing at a
-		// real installation, so those stay until the removal actually completes.
 		if err := ctx.Err(); err != nil {
 			return err
+		}
+		if failed != 0 && slices.Contains(last, entry.Name()) {
+			break
 		}
 		message := entry.Name()
 		path := filepath.Join(root, entry.Name())
@@ -184,8 +195,20 @@ func removeInstallation(ctx context.Context, console *Console, root string, incl
 			failed += 1
 		} else {
 			message += ": " + console.Green("Removed")
+			removed += 1
 		}
 		counter.Next(message)
+	}
+
+	// Whatever is left keeps the shortcuts and the Registry entry pointing at a
+	// real installation, so those stay until the removal actually completes.
+	if failed != 0 {
+		if removed == 0 {
+			console.Log(protocol.UNINSTALL_FAILURE)
+		} else {
+			console.Log(protocol.UNINSTALL_PARTIAL, root)
+		}
+		return nil
 	}
 
 	// Remove the external Start Menu and Desktop shortcuts (best-effort).
@@ -193,23 +216,13 @@ func removeInstallation(ctx context.Context, console *Console, root string, incl
 		console.Log(protocol.SHORTCUTS_REMOVE_FAILURE)
 		console.Detail("remove shortcuts", err)
 	}
-
-	// Only remove the settings directory upon a successful uninstall.
-	if includeSettings && failed == 0 {
+	if includeSettings {
 		removeSettings(console)
 	}
+	err = removeUninstallerFromRegistry()
+	console.Detail("remove uninstaller from registry", err)
 
-	if failed == 0 {
-		err := removeUninstallerFromRegistry()
-		console.Detail("remove uninstaller from registry", err)
-		console.Log(protocol.UNINSTALL_SUCCESS)
-	} else if failed == len(targets) {
-		console.Log(protocol.UNINSTALL_FAILURE)
-	} else {
-		err := removeUninstallerFromRegistry()
-		console.Detail("remove uninstaller from registry", err)
-		console.Log(protocol.UNINSTALL_PARTIAL, root)
-	}
+	console.Log(protocol.UNINSTALL_SUCCESS)
 	return nil
 }
 
