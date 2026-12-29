@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+
+	"wilderzone.org/tai/internal/console"
 )
 
 func main() {
@@ -21,18 +23,13 @@ func main() {
 		os.Exit(1)
 	}
 
-	// Each stream's support for escape codes is checked once, up front, as on Windows checking
-	// also switches it on.
-	logger := Logger{
-		machine:      arguments.machine,
-		progress:     arguments.progress,
-		silent:       arguments.silent,
-		verbose:      arguments.verbose,
-		escapes:      supportsEscapes(os.Stdout),
-		errorEscapes: supportsEscapes(os.Stderr),
-		forceColour:  arguments.colour,
-		noColour:     os.Getenv("NO_COLOR") != "",
-	}
+	console := console.New(console.Options{
+		Machine:  arguments.machine,
+		Progress: arguments.progress,
+		Silent:   arguments.silent,
+		Verbose:  arguments.verbose,
+		Colour:   arguments.colour,
+	})
 
 	// Commands that can run for a long time take a context, so they can be stopped part-way through.
 	ctx, cancel := cancellation()
@@ -40,37 +37,37 @@ func main() {
 
 	switch arguments.method {
 		case "asset":
-			err = GenerateAssetFile(&logger, arguments)
+			err = GenerateAssetFile(console, arguments)
 
 		case "manifest":
-			err = GenerateManifestFile(&logger, arguments)
+			err = GenerateManifestFile(console, arguments)
 
 		case "check":
-			err = Check(&logger, arguments)
+			err = Check(console, arguments)
 
 		case "check-repo":
-			err = CheckRepo(ctx, &logger, arguments)
+			err = CheckRepo(ctx, console, arguments)
 
 		case "check-updates":
-			err = CheckUpdates(ctx, &logger, arguments)
+			err = CheckUpdates(ctx, console, arguments)
 
 		case "install":
-			err = Install(ctx, &logger, arguments)
+			err = Install(ctx, console, arguments)
 
 		case "list":
-			err = List(ctx, &logger, arguments)
+			err = List(ctx, console, arguments)
 
 		case "uninstall":
-			err = Uninstall(ctx, &logger, arguments)
+			err = Uninstall(ctx, console, arguments)
 
 		case "update":
-			err = Update(ctx, &logger, arguments)
+			err = Update(ctx, console, arguments)
 
 		case "verify":
-			err = Verify(ctx, &logger, arguments)
+			err = Verify(ctx, console, arguments)
 
 		case "version":
-			err = Version(ctx, &logger, arguments)
+			err = Version(ctx, console, arguments)
 	}
 
 	// A cancelled run is reported rather than failed: it stopped at a safe point and logs
@@ -78,12 +75,12 @@ func main() {
 	// which deletes the installation directory afterwards - can't mistake it for a successfully
 	// completed run.
 	if errors.Is(err, context.Canceled) {
-		logger.log(interruption(arguments.method))
+		console.Log(interruption(arguments.method))
 		os.Exit(1)
 	}
 
 	if err != nil {
-		logger.fail(err)
+		console.Fail(err)
 		os.Exit(1)
 	}
 }

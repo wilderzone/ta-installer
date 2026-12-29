@@ -13,18 +13,18 @@ import (
 )
 
 // Handle the "install" command.
-func Install(ctx context.Context, logger *Logger, arguments arguments) error {
+func Install(ctx context.Context, console *Console, arguments arguments) error {
 	// Report anything about this machine that would stop the game running while the user
 	// can still act on it, rather than after several gigabytes have been downloaded.
-	preflightSuccessful := preflight(logger)
+	preflightSuccessful := preflight(console)
 	if !preflightSuccessful {
-		proceed := arguments.yes || logger.prompt(protocol.PROMPT_PROCEED)
+		proceed := arguments.yes || console.Prompt(protocol.PROMPT_PROCEED)
 		if !proceed {
 			return userErrorf(nil, "Install cancelled.")
 		}
 	}
 
-	manifest, err := getManifest(ctx, logger, arguments.repo)
+	manifest, err := getManifest(ctx, console, arguments.repo)
 	if err != nil {
 		return userErrorf(err, "Couldn't download the game files from %s. Check your internet connection and that the repository URL is correct.", arguments.repo)
 	}
@@ -51,12 +51,12 @@ func Install(ctx context.Context, logger *Logger, arguments arguments) error {
 		}
 	}
 	if len(required) != 0 {
-		logger.log(protocol.INSTALLING_DEPENDENCIES, assets.AssetNames(required))
+		console.Log(protocol.INSTALLING_DEPENDENCIES, assets.AssetNames(required))
 	}
 
 	// Only trust an existing manifest if it read cleanly - a half-decoded one would
 	// misreport both what is installed and how it got there.
-	existing, existErr := readManifest(logger, arguments.path)
+	existing, existErr := readManifest(console, arguments.path)
 	installed := []Asset{}
 	if existErr == nil {
 		installed = existing.Assets
@@ -82,11 +82,11 @@ func Install(ctx context.Context, logger *Logger, arguments arguments) error {
 	}
 
 	// Warn about a lack of space while nothing has been written or downloaded yet.
-	if checkFreeSpace(logger, arguments.path, subset, "installation") {
+	if checkFreeSpace(console, arguments.path, subset, "installation") {
 		if arguments.stopIfShort {
 			return stoppedShort()
 		}
-		proceed := arguments.yes || logger.prompt(protocol.PROMPT_PROCEED)
+		proceed := arguments.yes || console.Prompt(protocol.PROMPT_PROCEED)
 		if !proceed {
 			return userErrorf(nil, "Install cancelled.")
 		}
@@ -119,7 +119,7 @@ func Install(ctx context.Context, logger *Logger, arguments arguments) error {
 	}
 
 	// Download the installation utilities.
-	utilitiesErr := downloadInstallationUtilities(ctx, logger, arguments)
+	utilitiesErr := downloadInstallationUtilities(ctx, console, arguments)
 	// Stop before reporting a cancelled download as a broken utilities package, and
 	// before registering an uninstaller for an installation that doesn't exist yet.
 	if err := ctx.Err(); err != nil {
@@ -127,23 +127,23 @@ func Install(ctx context.Context, logger *Logger, arguments arguments) error {
 	}
 	if utilitiesErr != nil {
 		// Installation utilities are non-essential, so shouldn't throw an actual error.
-		logger.log(protocol.UTILITIES_FAILURE)
-		logger.detail("download installation utilities", utilitiesErr)
+		console.Log(protocol.UTILITIES_FAILURE)
+		console.Detail("download installation utilities", utilitiesErr)
 	} else {
 		// Create a shortcut in the root directory for convenience.
 		err := createUninstallShortcut(arguments.path)
-		logger.detail("create uninstall shortcut", err)
+		console.Detail("create uninstall shortcut", err)
 		// Add the uninstall utility to the Registry so the game can be uninstalled through Windows.
 		err = addUninstallerToRegistry(arguments.path, true)
-		logger.detail("add uninstaller to registry", err)
+		console.Detail("add uninstaller to registry", err)
 		if err != nil {
-			logger.log(protocol.UTILITIES_FAILURE)
+			console.Log(protocol.UTILITIES_FAILURE)
 		}
 	}
 
-	logger.log(protocol.INSTALLING)
+	console.Log(protocol.INSTALLING)
 
-	failed := downloadAssets(ctx, logger, arguments, subset, "Downloaded")
+	failed := downloadAssets(ctx, console, arguments, subset, "Downloaded")
 	// The remaining assets were never fetched, so there is nothing to finish setting up.
 	// The manifest is already on disk, which allows `install` or `verify` to resume.
 	if err := ctx.Err(); err != nil {
@@ -157,14 +157,14 @@ func Install(ctx context.Context, logger *Logger, arguments arguments) error {
 	}
 
 	// Create shortcuts.
-	err = createShortcuts(logger, arguments.path, arguments.shortcuts)
+	err = createShortcuts(console, arguments.path, arguments.shortcuts)
 	if err != nil {
-		logger.log(protocol.SHORTCUTS_FAILURE)
-		logger.detail("create shortcuts", err)
+		console.Log(protocol.SHORTCUTS_FAILURE)
+		console.Detail("create shortcuts", err)
 	}
 
 	// Install prerequisites.
-	prerequisitesErr := prerequisites(ctx, logger, arguments)
+	prerequisitesErr := prerequisites(ctx, console, arguments)
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -175,15 +175,15 @@ func Install(ctx context.Context, logger *Logger, arguments arguments) error {
 	// Recalculate the size of the installation.
 	if utilitiesErr == nil {
 		err := addUninstallerToRegistry(arguments.path, true)
-		logger.detail("add uninstaller to registry", err)
+		console.Detail("add uninstaller to registry", err)
 	}
 
 	if len(failed) == len(subset) {
-		logger.log(protocol.INSTALL_FAILURE)
+		console.Log(protocol.INSTALL_FAILURE)
 	} else if len(failed) != 0 {
-		logger.log(protocol.INSTALL_PARTIAL)
+		console.Log(protocol.INSTALL_PARTIAL)
 	} else {
-		logger.log(protocol.INSTALL_SUCCESS)
+		console.Log(protocol.INSTALL_SUCCESS)
 	}
 
 	return nil

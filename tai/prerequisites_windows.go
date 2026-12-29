@@ -24,18 +24,18 @@ var directXInstalled = func() bool {
 	return fileExists(filepath.Join(windowsDirectory, "SysWOW64", "d3dx9_24.dll"))
 }
 
-func prerequisites(ctx context.Context, logger *Logger, arguments arguments) error {
+func prerequisites(ctx context.Context, console *Console, arguments arguments) error {
 	if directXInstalled() {
 		return nil
 	}
 
-	logger.log(protocol.PREREQUISITES_REQUIRED)
+	console.Log(protocol.PREREQUISITES_REQUIRED)
 
 	// Download the prerequisites asset.
-	logger.log(protocol.PREREQUISITES_DOWNLOADING)
-	spinner := logger.spin("")
+	console.Log(protocol.PREREQUISITES_DOWNLOADING)
+	spinner := console.Spin("")
 	err := download(ctx, config.DEFAULT_REPO, arguments.path, config.PREREQUISITES, nil)
-	spinner.stop()
+	spinner.Stop()
 	if err != nil {
 		if cancelled := ctx.Err(); cancelled != nil {
 			return cancelled
@@ -43,7 +43,7 @@ func prerequisites(ctx context.Context, logger *Logger, arguments arguments) err
 		return userErrorf(err, "Couldn't install the DirectX 9 package.")
 	}
 
-	logger.log(protocol.PREREQUISITES_INSTALLING)
+	console.Log(protocol.PREREQUISITES_INSTALLING)
 
 	// Run both DX9 installation stages. The first stage only unpacks the
 	// redistributable into the temp directory, so it needs no special permissions.
@@ -73,7 +73,7 @@ func prerequisites(ctx context.Context, logger *Logger, arguments arguments) err
 	setupErr := runElevated(prerequisite2, "/silent")
 	// The exit code is only a hint (see above), so this error is otherwise dropped when the
 	// runtime turns out to be present. Surface it for debugging regardless.
-	logger.detail("directx 9 setup", setupErr)
+	console.Detail("directx 9 setup", setupErr)
 
 	// Confirm the runtime the game actually needs is present.
 	if directXInstalled() {

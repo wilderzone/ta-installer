@@ -107,7 +107,7 @@ func createGameShortcuts(directory string, game shortcut.Shortcut, pugs shortcut
 //
 // They run the play utility rather than the game directly, so that a shortcut written by an
 // older installation keeps working if the game's launch mechanism is ever changed.
-func createShortcuts(logger *Logger, root string, includeDesktopShortcuts bool) error {
+func createShortcuts(console *Console, root string, includeDesktopShortcuts bool) error {
 	cwd := installation.BinariesDirectory(root)
 	gameIcon := fmt.Sprintf("%s,0", filepath.Join(cwd, config.GAME_BINARY_NAME))
 	icon := bundledIcon(root, config.ICON_FILE, gameIcon)
@@ -168,6 +168,6 @@ func createShortcuts(logger *Logger, root string, includeDesktopShortcuts bool) 
 		}
 	}
 
-	logger.log(protocol.SHORTCUTS_SUCCESS)
+	console.Log(protocol.SHORTCUTS_SUCCESS)
 	return nil
 }

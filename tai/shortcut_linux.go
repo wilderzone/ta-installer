@@ -339,7 +339,7 @@ func writeGameEntries(directory string, game desktopEntry, pugs desktopEntry) er
 //
 // They run the play utility rather than the game directly, so that a shortcut written by an
 // older installation keeps working if the game's launch mechanism is ever changed.
-func createShortcuts(logger *Logger, root string, includeDesktopShortcuts bool) error {
+func createShortcuts(console *Console, root string, includeDesktopShortcuts bool) error {
 	if !fileExists(filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY, config.PLAY_NAME)) {
 		return fmt.Errorf("create shortcuts: the play utility is missing")
 	}
@@ -396,7 +396,7 @@ func createShortcuts(logger *Logger, root string, includeDesktopShortcuts bool) 
 		}
 	}
 
-	logger.log(protocol.SHORTCUTS_SUCCESS)
+	console.Log(protocol.SHORTCUTS_SUCCESS)
 	return nil
 }
 

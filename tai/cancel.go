@@ -21,6 +21,26 @@ func cancellation() (context.Context, context.CancelFunc) {
 	return ctx, cancel
 }
 
+// interruption returns the line to log when the given subcommand is cancelled part-way
+// through. Each one names the command to run to pick up where the cancelled one left off,
+// so an interrupted run is never a dead end.
+func interruption(method string) protocol.Line {
+	switch method {
+		case "install":
+			return protocol.INSTALL_INTERRUPTED
+
+		case "uninstall":
+			return protocol.UNINSTALL_INTERRUPTED
+
+		case "update":
+			return protocol.UPDATE_INTERRUPTED
+
+		case "verify":
+			return protocol.VERIFY_INTERRUPTED
+	}
+	return protocol.INTERRUPTED
+}
+
 // watchInterrupts cancels the run on the first Ctrl+C, then steps out of the way so that a
 // second one falls through to the default handler and ends the process outright.
 func watchInterrupts(cancel context.CancelFunc) {

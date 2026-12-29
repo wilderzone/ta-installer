@@ -11,21 +11,21 @@ import (
 	"wilderzone.org/tai/internal/protocol"
 )
 
-func downloadInstallationUtilities(ctx context.Context, logger *Logger, arguments arguments) error {
+func downloadInstallationUtilities(ctx context.Context, console *Console, arguments arguments) error {
 	// Check if the installation utilities already exist.
 	if !installationUtilitiesAreMissing(arguments) {
 		return nil
 	}
 
 	// Download.
-	spinner := logger.spin("")
+	spinner := console.Spin("")
 	err := download(ctx, config.DEFAULT_REPO, arguments.path, config.INSTALLATION_UTILITIES, nil)
-	spinner.stop()
+	spinner.Stop()
 	if err != nil {
 		return err
 	}
 
-	logger.log(protocol.UTILITIES_SUCCESS)
+	console.Log(protocol.UTILITIES_SUCCESS)
 	return nil
 }
 
@@ -45,14 +45,14 @@ func installationUtilitiesAreMissing(arguments arguments) bool {
 // checksums published on the official CDN, and repairs them if the user agrees. It never
 // returns an error: the game files have already been verified by the time it runs, so a
 // missing network or a repair problem is reported and swallowed rather than failing verify.
-func verifyUtilities(ctx context.Context, logger *Logger, arguments arguments) {
+func verifyUtilities(ctx context.Context, console *Console, arguments arguments) {
 	// The checksums live on the CDN, not in this binary, so this needs the network. If it's
 	// unavailable, the game files have still been verified - don't fail over it.
 	util, err := getPublishedAsset(ctx, config.DEFAULT_REPO, config.UTILITIES_CHECKSUMS_SOURCE, config.INSTALLATION_UTILITIES)
 	if err != nil {
 		// A cancelled run reports the interruption itself; this wasn't skipped.
 		if ctx.Err() == nil {
-			logger.log(protocol.UTILITIES_CHECK_SKIPPED, err.Error())
+			console.Log(protocol.UTILITIES_CHECK_SKIPPED, err.Error())
 		}
 		return
 	}
@@ -62,16 +62,16 @@ func verifyUtilities(ctx context.Context, logger *Logger, arguments arguments) {
 		return
 	}
 	if len(damaged) == 0 {
-		logger.log(protocol.UTILITIES_VERIFIED)
+		console.Log(protocol.UTILITIES_VERIFIED)
 		return
 	}
-	logger.log(protocol.UTILITIES_DAMAGED, assets.Describe(damaged))
+	console.Log(protocol.UTILITIES_DAMAGED, assets.Describe(damaged))
 
-	proceed := arguments.yes || logger.prompt(protocol.PROMPT_PROCEED)
+	proceed := arguments.yes || console.Prompt(protocol.PROMPT_PROCEED)
 	if !proceed {
 		return
 	}
-	repairUtilities(ctx, logger, arguments.path, damaged)
+	repairUtilities(ctx, console, arguments.path, damaged)
 }
 
 // repairUtilities re-downloads the utilities package and replaces the damaged files. A
@@ -79,13 +79,13 @@ func verifyUtilities(ctx context.Context, logger *Logger, arguments arguments) {
 // overwritten in place, so those are handed to a batch script that replaces them once this
 // process exits. When TAI runs from elsewhere (such as the GUI's temp copy) nothing under
 // the Installer directory is locked and every file is replaced directly.
-func repairUtilities(ctx context.Context, logger *Logger, root string, damaged []FileResult) {
+func repairUtilities(ctx context.Context, console *Console, root string, damaged []FileResult) {
 	// Download a fresh package into a staging directory. Nothing there is locked, so it
 	// always unpacks cleanly to staging/Installer.
 	staging, err := os.MkdirTemp("", "tai-utilities-*")
 	if err != nil {
-		logger.log(protocol.UTILITIES_FAILURE)
-		logger.detail("stage utilities repair", err)
+		console.Log(protocol.UTILITIES_FAILURE)
+		console.Detail("stage utilities repair", err)
 		return
 	}
 	err = download(ctx, config.DEFAULT_REPO, staging, config.INSTALLATION_UTILITIES, nil)
@@ -95,8 +95,8 @@ func repairUtilities(ctx context.Context, logger *Logger, root string, damaged [
 		if ctx.Err() != nil {
 			return
 		}
-		logger.log(protocol.UTILITIES_FAILURE)
-		logger.detail("download utilities for repair", err)
+		console.Log(protocol.UTILITIES_FAILURE)
+		console.Detail("download utilities for repair", err)
 		return
 	}
 
@@ -116,14 +116,14 @@ func repairUtilities(ctx context.Context, logger *Logger, root string, damaged [
 	}
 
 	if len(repaired) != 0 {
-		logger.log(protocol.UTILITIES_REPAIRED, strings.Join(repaired, ", "))
+		console.Log(protocol.UTILITIES_REPAIRED, strings.Join(repaired, ", "))
 		err := addUninstallerToRegistry(root, true)
-		logger.detail("add uninstaller to registry", err)
+		console.Detail("add uninstaller to registry", err)
 	}
 
 	if len(locked) != 0 {
 		scheduleUtilitiesReplace(staging, installer, locked)
-		logger.log(protocol.UTILITIES_REPAIR_DEFERRED, strings.Join(locked, ", "))
+		console.Log(protocol.UTILITIES_REPAIR_DEFERRED, strings.Join(locked, ", "))
 	} else {
 		_ = os.RemoveAll(staging)
 	}

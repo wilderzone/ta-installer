@@ -16,16 +16,16 @@ import (
 )
 
 // Handle the "uninstall" command.
-func Uninstall(ctx context.Context, logger *Logger, arguments arguments) error {
+func Uninstall(ctx context.Context, console *Console, arguments arguments) error {
 	filterProvided := len(arguments.remove) != 0 || len(arguments.keep) != 0
 	if arguments.removeSettings && filterProvided {
 		return userErrorf(nil, "The game's settings are only removed along with the whole installation, so --remove-settings can't be combined with --remove or --keep.")
 	}
 
-	installed, err := readManifest(logger, arguments.path)
+	installed, err := readManifest(console, arguments.path)
 	if errors.Is(err, fs.ErrNotExist) {
 		// No manifest means no installation. This is an expected outcome.
-		logger.log(protocol.INSTALL_NOT_FOUND)
+		console.Log(protocol.INSTALL_NOT_FOUND)
 		return nil
 	}
 	if err != nil {
@@ -35,12 +35,12 @@ func Uninstall(ctx context.Context, logger *Logger, arguments arguments) error {
 			return userErrorf(err, "Can't remove a subset of the installed assets: the installation's manifest at %s is unreadable.", arguments.path)
 		}
 		// A full uninstall can still proceed, but confirm first.
-		logger.log(protocol.MANIFEST_UNREADABLE, fmt.Sprintf("The installation's manifest at %s couldn't be read.", arguments.path))
-		proceed := arguments.yes || logger.prompt(protocol.PROMPT_UNINSTALL_ANYWAY)
+		console.Log(protocol.MANIFEST_UNREADABLE, fmt.Sprintf("The installation's manifest at %s couldn't be read.", arguments.path))
+		proceed := arguments.yes || console.Prompt(protocol.PROMPT_UNINSTALL_ANYWAY)
 		if !proceed {
 			return nil
 		}
-		return removeInstallation(ctx, logger, arguments.path, arguments.removeSettings)
+		return removeInstallation(ctx, console, arguments.path, arguments.removeSettings)
 	}
 
 	// Determine which assets to remove. `--remove` maps to include and `--keep` to
@@ -64,42 +64,42 @@ func Uninstall(ctx context.Context, logger *Logger, arguments arguments) error {
 	toRemove = append(toRemove, orphans...)
 
 	if len(dependents) != 0 {
-		logger.log(protocol.UNINSTALL_DEPENDENTS, assets.AssetNames(dependents))
+		console.Log(protocol.UNINSTALL_DEPENDENTS, assets.AssetNames(dependents))
 	}
 	if len(orphans) != 0 {
-		logger.log(protocol.UNINSTALL_ORPHANS, assets.AssetNames(orphans))
+		console.Log(protocol.UNINSTALL_ORPHANS, assets.AssetNames(orphans))
 	}
 
 	// If nothing would remain installed, remove the entire installation.
 	if len(survivors) == 0 {
 		if filterProvided {
-			logger.log(protocol.UNINSTALL_MATCHED_ALL)
+			console.Log(protocol.UNINSTALL_MATCHED_ALL)
 		}
 		// This line is the question itself, so it's only worth printing when it will be asked.
 		if !arguments.yes {
-			logger.log(protocol.UNINSTALL_EVERYTHING)
+			console.Log(protocol.UNINSTALL_EVERYTHING)
 		}
-		proceed := arguments.yes || logger.prompt(protocol.PROMPT_PROCEED)
+		proceed := arguments.yes || console.Prompt(protocol.PROMPT_PROCEED)
 		if !proceed {
 			return userErrorf(nil, "Uninstall cancelled.")
 		}
-		return removeInstallation(ctx, logger, arguments.path, arguments.removeSettings)
+		return removeInstallation(ctx, console, arguments.path, arguments.removeSettings)
 	}
 
 	// Confirm before removing assets the filters didn't name. Orphaned dependencies
 	// aren't confirmed - they were TAI's own doing, not the user's.
 	if len(dependents) != 0 {
-		proceed := arguments.yes || logger.prompt(protocol.PROMPT_PROCEED)
+		proceed := arguments.yes || console.Prompt(protocol.PROMPT_PROCEED)
 		if !proceed {
 			return userErrorf(nil, "Uninstall cancelled.")
 		}
 	}
 
 	// Surgically remove only the selected assets' files.
-	logger.log(protocol.UNINSTALLING)
+	console.Log(protocol.UNINSTALLING)
 	survivorFiles := assetFilePaths(arguments.path, survivors)
-	counter := logger.count(len(toRemove), "Removing")
-	defer counter.done()
+	counter := console.Count(len(toRemove), "Removing")
+	defer counter.Done()
 	failed := 0
 	prune := map[string]bool{}
 	for _, asset := range toRemove {
@@ -111,12 +111,12 @@ func Uninstall(ctx context.Context, logger *Logger, arguments arguments) error {
 		message := asset.Name
 		err := removeAssetFiles(arguments.path, asset, survivorFiles, prune)
 		if err != nil {
-			message += ": " + logger.colour("Failed", RED) + ": " + err.Error()
+			message += ": " + console.Red("Failed") + ": " + err.Error()
 			failed += 1
 		} else {
-			message += ": " + logger.colour("Removed", GREEN)
+			message += ": " + console.Green("Removed")
 		}
-		counter.next(message)
+		counter.Next(message)
 	}
 	pruneEmptyDirectories(arguments.path, prune)
 
@@ -128,15 +128,15 @@ func Uninstall(ctx context.Context, logger *Logger, arguments arguments) error {
 	}
 
 	if failed == len(toRemove) {
-		logger.log(protocol.UNINSTALL_FAILURE)
+		console.Log(protocol.UNINSTALL_FAILURE)
 	} else if failed != 0 {
 		err := removeUninstallerFromRegistry()
-		logger.detail("remove uninstaller from registry", err)
-		logger.log(protocol.UNINSTALL_PARTIAL, arguments.path)
+		console.Detail("remove uninstaller from registry", err)
+		console.Log(protocol.UNINSTALL_PARTIAL, arguments.path)
 	} else {
 		err := removeUninstallerFromRegistry()
-		logger.detail("remove uninstaller from registry", err)
-		logger.log(protocol.UNINSTALL_SUCCESS)
+		console.Detail("remove uninstaller from registry", err)
+		console.Log(protocol.UNINSTALL_SUCCESS)
 	}
 	return nil
 }
@@ -144,8 +144,8 @@ func Uninstall(ctx context.Context, logger *Logger, arguments arguments) error {
 // removeInstallation clears the entire install directory and the external
 // shortcuts, and the game's settings if `includeSettings` is set. Used when no subset
 // is requested, or when nothing would remain installed after a filtered uninstall.
-func removeInstallation(ctx context.Context, logger *Logger, root string, includeSettings bool) error {
-	logger.log(protocol.UNINSTALLING)
+func removeInstallation(ctx context.Context, console *Console, root string, includeSettings bool) error {
+	console.Log(protocol.UNINSTALLING)
 
 	// Remove all entries in the specified directory.
 	entries, err := os.ReadDir(root)
@@ -167,8 +167,8 @@ func removeInstallation(ctx context.Context, logger *Logger, root string, includ
 		targets = append(targets, entry)
 	}
 
-	counter := logger.count(len(targets), "Removing")
-	defer counter.done()
+	counter := console.Count(len(targets), "Removing")
+	defer counter.Done()
 	failed := 0
 	for _, entry := range targets {
 		// Whatever is left keeps the shortcuts and the Registry entry pointing at a
@@ -180,35 +180,35 @@ func removeInstallation(ctx context.Context, logger *Logger, root string, includ
 		path := filepath.Join(root, entry.Name())
 		err = os.RemoveAll(path)
 		if err != nil {
-			message += ": " + logger.colour("Failed", RED) + ": " + err.Error()
+			message += ": " + console.Red("Failed") + ": " + err.Error()
 			failed += 1
 		} else {
-			message += ": " + logger.colour("Removed", GREEN)
+			message += ": " + console.Green("Removed")
 		}
-		counter.next(message)
+		counter.Next(message)
 	}
 
 	// Remove the external Start Menu and Desktop shortcuts (best-effort).
 	if err := removeShortcuts(root); err != nil {
-		logger.log(protocol.SHORTCUTS_REMOVE_FAILURE)
-		logger.detail("remove shortcuts", err)
+		console.Log(protocol.SHORTCUTS_REMOVE_FAILURE)
+		console.Detail("remove shortcuts", err)
 	}
 
 	// Only remove the settings directory upon a successful uninstall.
 	if includeSettings && failed == 0 {
-		removeSettings(logger)
+		removeSettings(console)
 	}
 
 	if failed == 0 {
 		err := removeUninstallerFromRegistry()
-		logger.detail("remove uninstaller from registry", err)
-		logger.log(protocol.UNINSTALL_SUCCESS)
+		console.Detail("remove uninstaller from registry", err)
+		console.Log(protocol.UNINSTALL_SUCCESS)
 	} else if failed == len(targets) {
-		logger.log(protocol.UNINSTALL_FAILURE)
+		console.Log(protocol.UNINSTALL_FAILURE)
 	} else {
 		err := removeUninstallerFromRegistry()
-		logger.detail("remove uninstaller from registry", err)
-		logger.log(protocol.UNINSTALL_PARTIAL, root)
+		console.Detail("remove uninstaller from registry", err)
+		console.Log(protocol.UNINSTALL_PARTIAL, root)
 	}
 	return nil
 }

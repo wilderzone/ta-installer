@@ -9,12 +9,13 @@ import (
 
 	"wilderzone.org/tai/internal/assets"
 	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/format"
 	"wilderzone.org/tai/internal/protocol"
 )
 
 // Handle the "verify" command.
-func Verify(ctx context.Context, logger *Logger, arguments arguments) error {
-	manifest, err := readManifest(logger, arguments.path)
+func Verify(ctx context.Context, console *Console, arguments arguments) error {
+	manifest, err := readManifest(console, arguments.path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return userErrorf(err, "No installation found at %s to verify.", arguments.path)
 	}
@@ -26,7 +27,7 @@ func Verify(ctx context.Context, logger *Logger, arguments arguments) error {
 	// out regardless of the return condition - including when the run is interrupted mid-download.
 	defer clearTempDirectory(arguments.path)
 
-	damaged := checkAssets(ctx, logger, arguments.path, manifest, "Damaged")
+	damaged := checkAssets(ctx, console, arguments.path, manifest, "Damaged")
 	// Assets that were never checked aren't known to be healthy, so a cancelled run
 	// can't report a verdict on the installation.
 	if err := ctx.Err(); err != nil {
@@ -35,17 +36,17 @@ func Verify(ctx context.Context, logger *Logger, arguments arguments) error {
 	refreshInstallDate := len(damaged) != 0
 
 	if len(damaged) != 0 {
-		message := logger.plural(len(damaged), "asset is damaged and needs", "assets are damaged and need") + " to be redownloaded. "
-		logger.log(protocol.ASSETS_ARE_DAMAGED, fmt.Sprintf("%d %s", len(damaged), message))
+		message := format.Plural(len(damaged), "asset is damaged and needs", "assets are damaged and need") + " to be redownloaded. "
+		console.Log(protocol.ASSETS_ARE_DAMAGED, fmt.Sprintf("%d %s", len(damaged), message))
 		// Redownloading is already asked about, so a lack of space is only worth a warning before it.
-		if checkFreeSpace(logger, arguments.path, damaged, "the repair") && arguments.stopIfShort {
+		if checkFreeSpace(console, arguments.path, damaged, "the repair") && arguments.stopIfShort {
 			return stoppedShort()
 		}
 
-		proceed := arguments.yes || logger.prompt(protocol.PROMPT_PROCEED)
+		proceed := arguments.yes || console.Prompt(protocol.PROMPT_PROCEED)
 		if proceed {
-			logger.log(protocol.REDOWNLOADING)
-			failed := downloadAssets(ctx, logger, arguments, damaged, "Downloaded")
+			console.Log(protocol.REDOWNLOADING)
+			failed := downloadAssets(ctx, console, arguments, damaged, "Downloaded")
 			if err := ctx.Err(); err != nil {
 				return err
 			}
@@ -59,30 +60,30 @@ func Verify(ctx context.Context, logger *Logger, arguments arguments) error {
 
 	// Also verify the packages that live outside the game manifest, whose checksums are
 	// fetched from the CDN: the installation utilities, and the Linux compatibility layer.
-	verifyUtilities(ctx, logger, arguments)
+	verifyUtilities(ctx, console, arguments)
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 
 	// Create shortcuts and update the uninstaller's Registry entry.
 	err = createUninstallShortcut(arguments.path)
-	logger.detail("create uninstall shortcut", err)
+	console.Detail("create uninstall shortcut", err)
 	err = addUninstallerToRegistry(arguments.path, refreshInstallDate)
-	logger.detail("add uninstaller to registry", err)
-	err = createShortcuts(logger, arguments.path, arguments.shortcuts)
+	console.Detail("add uninstaller to registry", err)
+	err = createShortcuts(console, arguments.path, arguments.shortcuts)
 	if err != nil {
-		logger.log(protocol.SHORTCUTS_FAILURE)
-		logger.detail("create shortcuts", err)
+		console.Log(protocol.SHORTCUTS_FAILURE)
+		console.Detail("create shortcuts", err)
 	}
 
-	preflight(logger)
+	preflight(console)
 
-	verifyRuntime(ctx, logger, arguments)
+	verifyRuntime(ctx, console, arguments)
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 
-	logger.log(protocol.INSTALL_VERIFIED)
+	console.Log(protocol.INSTALL_VERIFIED)
 	return nil
 }
 
@@ -90,9 +91,9 @@ func Verify(ctx context.Context, logger *Logger, arguments arguments) error {
 // logging per-asset progress, and returns the assets that need to be
 // re-downloaded. `damagedLabel` is the word shown for a damaged asset
 // (e.g. "Damaged" for verify, "Needs patching" for update).
-func checkAssets(ctx context.Context, logger *Logger, root string, manifest Manifest, damagedLabel string) []Asset {
-	counter := logger.count(len(manifest.Assets), "Verifying")
-	defer counter.done()
+func checkAssets(ctx context.Context, console *Console, root string, manifest Manifest, damagedLabel string) []Asset {
+	counter := console.Count(len(manifest.Assets), "Verifying")
+	defer counter.Done()
 	var mu sync.Mutex
 	damaged := []Asset{}
 
@@ -100,16 +101,16 @@ func checkAssets(ctx context.Context, logger *Logger, root string, manifest Mani
 		results := assets.VerifyAsset(ctx, root, asset)
 		message := asset.Name
 		if ctx.Err() != nil {
-			message += ": " + logger.colour("Cancelled", GREY)
+			message += ": " + console.Grey("Cancelled")
 		} else if len(results) == 0 {
-			message += ": " + logger.colour("Verified", GREEN)
+			message += ": " + console.Green("Verified")
 		} else {
 			mu.Lock()
 			damaged = append(damaged, asset)
 			mu.Unlock()
-			message += ": " + logger.colour(damagedLabel, RED) + " " + logger.colour(assets.Describe(results), GREY)
+			message += ": " + console.Red(damagedLabel) + " " + console.Grey(assets.Describe(results))
 		}
-		counter.next(message)
+		counter.Next(message)
 	})
 
 	return damaged

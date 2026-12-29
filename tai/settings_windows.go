@@ -15,17 +15,17 @@ import (
 // leaves it behind. Every copy of the game on this user account shares it.
 //
 // Like removing the shortcuts, this is best-effort: a failure is reported, but doesn't fail the uninstall.
-func removeSettings(logger *Logger) {
+func removeSettings(console *Console) {
 	directory, err := settingsDirectory()
 	if err != nil {
-		logger.log(protocol.SETTINGS_REMOVE_FAILURE, filepath.Join("Documents", config.SETTINGS_DIRECTORY))
-		logger.detail("find the settings", err)
+		console.Log(protocol.SETTINGS_REMOVE_FAILURE, filepath.Join("Documents", config.SETTINGS_DIRECTORY))
+		console.Detail("find the settings", err)
 		return
 	}
 	err = os.RemoveAll(directory)
 	if err != nil {
-		logger.log(protocol.SETTINGS_REMOVE_FAILURE, directory)
-		logger.detail("remove settings", err)
+		console.Log(protocol.SETTINGS_REMOVE_FAILURE, directory)
+		console.Detail("remove settings", err)
 	}
 }
 

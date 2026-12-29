@@ -1,4 +1,4 @@
-package main
+package console
 
 import (
 	"fmt"
@@ -7,8 +7,60 @@ import (
 	"sync/atomic"
 	"time"
 
+	"wilderzone.org/tai/internal/format"
 	"wilderzone.org/tai/internal/protocol"
 )
+
+// Counter reports the progress of a number of items.
+type Counter struct {
+	console  *Console
+	spinner  *Spinner
+	progress *Progress
+	mu       sync.Mutex
+	index    int
+	total    int
+	label    string
+}
+
+// Next advances the counter and logs a progress line. It is safe to call from
+// multiple goroutines; the lock also serialises the progress output.
+func (c *Counter) Next(message string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.index++
+	progress := protocol.PROGRESS
+	progress.Index = c.index
+	progress.Total = c.total
+	c.spinner.update(c.status())
+	c.console.Log(progress, message)
+}
+
+// status is the text shown beside the spinner while the counter's work is still
+// in flight. A measured download adds how far through it is, so the line moves
+// between the counter's own, much rarer, steps.
+func (c *Counter) status() string {
+	status := fmt.Sprintf("%s...", c.label)
+	if summary := c.progress.summary(); summary != "" {
+		status += " " + summary
+	}
+	return status
+}
+
+// Done stops the counter's spinner and closes off any measured download. Call it
+// once every item has been counted.
+func (c *Counter) Done() {
+	c.progress.stop()
+	c.spinner.Stop()
+}
+
+// Count returns a progress counter for `total` items. `label` names the work in
+// progress (e.g. "Downloading"), and is shown beside the spinner that runs
+// between progress lines. The caller must call Done when the work finishes.
+func (c *Console) Count(total int, label string) *Counter {
+	counter := &Counter{console: c, index: 0, total: total, label: label}
+	counter.spinner = c.Spin(counter.status())
+	return counter
+}
 
 // PROGRESS_INTERVAL is how often a measured download reports its progress. Often
 // enough for an interface to animate smoothly, rarely enough that the reporting never
@@ -34,14 +86,14 @@ type Progress struct {
 	finished chan struct{}
 }
 
-// measure attaches a byte counter to the counter's work, reporting the progress of a
+// Measure attaches a byte counter to the counter's work, reporting the progress of a
 // `size`-byte download until the counter is done. It returns nil - an inert progress -
 // when the size isn't known, or when nothing is listening for the reports.
-func (c *Counter) measure(size uint64) *Progress {
+func (c *Counter) Measure(size uint64) *Progress {
 	// Besides `-p`, the spinner is the only consumer, and it is already inert in the
 	// modes where redrawing would corrupt the output - so a counter without one has
 	// nobody watching it closely enough to be worth measuring.
-	if size == 0 || c.logger.silent || (!c.logger.progress && c.spinner == nil) {
+	if size == 0 || c.console.silent || (!c.console.progress && c.spinner == nil) {
 		return nil
 	}
 	progress := &Progress{
@@ -93,13 +145,13 @@ func (p *Progress) sample() {
 // The lines carry the spinner's summary as their message, so an interface that shows the
 // progress as text can use the same words instead of composing its own.
 func (p *Progress) report(template protocol.Line) {
-	if p.counter.logger.progress {
+	if p.counter.console.progress {
 		line := template
 		line.Bytes = p.received.Load()
 		line.Size = p.size
 		line.Rate = p.rate.Load()
 		line.Message = p.summary()
-		p.counter.logger.logProgress(line)
+		p.counter.console.logProgress(line)
 		return
 	}
 	p.counter.spinner.update(p.counter.status())
@@ -126,7 +178,7 @@ func (p *Progress) summary() string {
 		return ""
 	}
 	received := min(p.received.Load(), p.size)
-	summary := fmt.Sprintf("%d%% of %s", received*100/p.size, byteCountSI(p.size))
+	summary := fmt.Sprintf("%d%% of %s", received*100/p.size, format.Size(p.size))
 	if remaining := p.remaining(); remaining != "" {
 		summary += " - " + remaining
 	}
@@ -142,41 +194,11 @@ func (p *Progress) remaining() string {
 	if rate == 0 || received >= p.size {
 		return ""
 	}
-	return formatDuration((p.size-received)/rate) + " left"
+	return format.Duration((p.size-received)/rate) + " left"
 }
 
-// formatDuration renders a number of seconds as a rough estimate in plain English.
-// A second-accurate countdown on a large download would be false precision,
-// and would spend the whole download flickering.
-func formatDuration(seconds uint64) string {
-	if seconds < 10 {
-		return "a few seconds"
-	}
-	if rounded := (seconds + 2) / 5 * 5; seconds < 60 && rounded < 60 {
-		return fmt.Sprintf("%d seconds", rounded)
-	}
-	// Rounding can carry a duration up into the next unit, so each threshold is checked
-	// against the rounded figure rather than the raw one - "60 minutes" is nobody's idea
-	// of an estimate.
-	minutes := (seconds + 30) / 60
-	if minutes < 2 {
-		return "1 minute"
-	}
-	if minutes < 60 {
-		return fmt.Sprintf("%d minutes", minutes)
-	}
-	hours := float64(seconds) / (60 * 60)
-	if hours == 1 {
-		return fmt.Sprintf("%.1f hour", hours)
-	}
-	if hours < 10 {
-		return fmt.Sprintf("%.1f hours", hours)
-	}
-	return fmt.Sprintf("%.0f hours", hours)
-}
-
-// reader wraps r so that everything read through it is counted towards the progress.
-func (p *Progress) reader(r io.Reader) io.Reader {
+// Reader wraps r so that everything read through it is counted towards the progress.
+func (p *Progress) Reader(r io.Reader) io.Reader {
 	if p == nil {
 		return r
 	}

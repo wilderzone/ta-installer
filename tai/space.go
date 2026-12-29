@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"wilderzone.org/tai/internal/format"
 	"wilderzone.org/tai/internal/protocol"
 )
 
@@ -69,14 +70,14 @@ func freeSpace(path string) (uint64, error) {
 //
 // The warning names the `activity` (eg, "installation") that needs the space, since the
 // archives make it more than the installed size an interface may have shown beforehand.
-func checkFreeSpace(logger *Logger, root string, toDownload []Asset, activity string) bool {
+func checkFreeSpace(console *Console, root string, toDownload []Asset, activity string) bool {
 	needed := spaceNeeded(root, toDownload)
 	if needed == 0 {
 		return false
 	}
 	free, err := freeSpace(root)
 	if err != nil {
-		logger.detail("measure free space", err)
+		console.Detail("measure free space", err)
 		return false
 	}
 	if free >= needed {
@@ -87,10 +88,10 @@ func checkFreeSpace(logger *Logger, root string, toDownload []Asset, activity st
 	line := protocol.INSUFFICIENT_SPACE
 	line.Bytes = free
 	line.Size = needed
-	message := fmt.Sprintf("%s is free at %s, and %s may be required during %s.", byteCountSI(free), root, byteCountSI(needed), activity)
-	logger.log(line, message)
+	message := fmt.Sprintf("%s is free at %s, and %s may be required during %s.", format.Size(free), root, format.Size(needed), activity)
+	console.Log(line, message)
 	// Sent again as an event, so an interface can ask about it.
-	logger.event(line, protocol.INSUFFICIENT_SPACE.Message + " " + message)
+	console.Event(line, protocol.INSUFFICIENT_SPACE.Message + " " + message)
 	return true
 }
 
@@ -103,13 +104,13 @@ func stoppedShort() error {
 }
 
 // reportFreeSpace reports how much free space the installation's drive has, if that can be measured.
-func reportFreeSpace(logger *Logger, root string) {
+func reportFreeSpace(console *Console, root string) {
 	free, err := freeSpace(root)
 	if err != nil {
-		logger.detail("measure free space", err)
+		console.Detail("measure free space", err)
 		return
 	}
 	line := protocol.FREE_SPACE
 	line.Bytes = free
-	logger.log(line, fmt.Sprintf("%s is free at %s.", byteCountSI(free), root))
+	console.Log(line, fmt.Sprintf("%s is free at %s.", format.Size(free), root))
 }

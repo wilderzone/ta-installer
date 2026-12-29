@@ -11,25 +11,26 @@ import (
 
 	"wilderzone.org/tai/internal/assets"
 	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/format"
 	"wilderzone.org/tai/internal/installation"
 	"wilderzone.org/tai/internal/protocol"
 )
 
 // Read the content of the local manifest file.
-func readManifest(logger *Logger, root string) (Manifest, error) {
-	logger.log(protocol.READING_LOCAL_MANIFEST, filepath.Join(root, config.MANIFEST_NAME))
+func readManifest(console *Console, root string) (Manifest, error) {
+	console.Log(protocol.READING_LOCAL_MANIFEST, filepath.Join(root, config.MANIFEST_NAME))
 	return installation.ReadManifest(root)
 }
 
 // Retrieve a manifest file from the given repo URL.
-func getManifest(ctx context.Context, logger *Logger, repo string) (Manifest, error) {
+func getManifest(ctx context.Context, console *Console, repo string) (Manifest, error) {
 	manifest := Manifest{}
 	source, err := url.JoinPath(repo, config.MANIFEST_NAME)
 	if err != nil {
 		return manifest, fmt.Errorf("build manifest URL: %w", err)
 	}
 
-	logger.log(protocol.DOWNLOADING_MANIFEST, source)
+	console.Log(protocol.DOWNLOADING_MANIFEST, source)
 	response, err := get(ctx, source)
 	if err != nil {
 		return manifest, err
@@ -45,7 +46,7 @@ func getManifest(ctx context.Context, logger *Logger, repo string) (Manifest, er
 }
 
 // Handle the "asset" command.
-func GenerateAssetFile(logger *Logger, arguments arguments) error {
+func GenerateAssetFile(console *Console, arguments arguments) error {
 	// Create the asset.
 	asset, err := assets.CreateAsset(arguments.path, arguments.name)
 	if err != nil {
@@ -74,13 +75,13 @@ func GenerateAssetFile(logger *Logger, arguments arguments) error {
 		return userErrorf(err, "Couldn't write the asset file at %s.", path)
 	}
 
-	message := fmt.Sprintf("Created asset containing %d %s:", len(asset.Files), logger.plural(len(asset.Files), "file", "files"))
+	message := fmt.Sprintf("Created asset containing %d %s:", len(asset.Files), format.Plural(len(asset.Files), "file", "files"))
 	message += fmt.Sprintf("\n  %s", path)
 	message += fmt.Sprintf("\n  %s", archive)
 	if size == 0 {
 		message += "\nThe packed size needs to be entered manually."
 	}
-	logger.log(protocol.ASSET_CREATED, message)
+	console.Log(protocol.ASSET_CREATED, message)
 	return nil
 }
 
@@ -115,7 +116,7 @@ func compressAsset(path string, name string) (string, uint64, error) {
 }
 
 // Handle the "manifest" command.
-func GenerateManifestFile(logger *Logger, arguments arguments) error {
+func GenerateManifestFile(console *Console, arguments arguments) error {
 	manifest, err := assets.CreateManifest(arguments.path, config.MANIFEST_NAME)
 	if err != nil {
 		return userErrorf(err, "Couldn't read the asset files in %s to build the manifest.", arguments.path)
@@ -137,8 +138,8 @@ func GenerateManifestFile(logger *Logger, arguments arguments) error {
 	if err != nil {
 		return userErrorf(err, "Couldn't write the manifest file at %s.", path)
 	}
-	message := fmt.Sprintf("Created manifest containing %d %s: %s", len(manifest.Assets), logger.plural(len(manifest.Assets), "asset", "assets"), path)
-	logger.log(protocol.MANIFEST_CREATED, message)
+	message := fmt.Sprintf("Created manifest containing %d %s: %s", len(manifest.Assets), format.Plural(len(manifest.Assets), "asset", "assets"), path)
+	console.Log(protocol.MANIFEST_CREATED, message)
 	return nil
 }
 

@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/console"
 )
 
 func TestQuoteExecArgumentQuotesSpaces(t *testing.T) {
@@ -158,7 +159,7 @@ func TestPUGsEntryFallsBackToTheGameIcon(t *testing.T) {
 	installUtilities(t, root, config.PLAY_NAME)
 	writeTestIcon(t, root, 32, 32)
 
-	if err := createShortcuts(&Logger{silent: true}, root, false); err != nil {
+	if err := createShortcuts(console.New(console.Options{Silent: true}), root, false); err != nil {
 		t.Fatalf("create shortcuts: %v", err)
 	}
 	entry, err := os.ReadFile(filepath.Join(root, config.SHORTCUT_NAME_PUG))
@@ -174,7 +175,7 @@ func TestPUGsEntryFallsBackToTheGameIcon(t *testing.T) {
 	if err := os.Remove(filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY, config.PUGS_ICON_FILE)); err != nil {
 		t.Fatalf("remove PUGs icon: %v", err)
 	}
-	if err := createShortcuts(&Logger{silent: true}, root, false); err != nil {
+	if err := createShortcuts(console.New(console.Options{Silent: true}), root, false); err != nil {
 		t.Fatalf("create shortcuts: %v", err)
 	}
 	entry, err = os.ReadFile(filepath.Join(root, config.SHORTCUT_NAME_PUG))
@@ -245,7 +246,7 @@ func TestCreateShortcutsWritesAnEntryPerLoginServer(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "Tribes Ascend")
 	installUtilities(t, root, config.PLAY_NAME)
 
-	if err := createShortcuts(&Logger{silent: true}, root, false); err != nil {
+	if err := createShortcuts(console.New(console.Options{Silent: true}), root, false); err != nil {
 		t.Fatalf("create shortcuts: %v", err)
 	}
 
@@ -303,7 +304,7 @@ func TestShortcutsGoInTheMenuWhetherOrNotOnTheDesktop(t *testing.T) {
 			root := filepath.Join(t.TempDir(), "Tribes Ascend")
 			installUtilities(t, root, config.PLAY_NAME)
 
-			if err := createShortcuts(&Logger{silent: true}, root, desktop); err != nil {
+			if err := createShortcuts(console.New(console.Options{Silent: true}), root, desktop); err != nil {
 				t.Fatalf("create shortcuts: %v", err)
 			}
 			// The choice only covers the desktop. The menu is where the game is looked for.
