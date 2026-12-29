@@ -5,16 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"time"
 
 	"github.com/ncruces/zenity"
 	"wilderzone.org/tai/internal/config"
 	"wilderzone.org/tai/utilities/internal/frontend"
 )
-
-// UPDATE_CHECK_TIMEOUT is how long the update check can hold up the game. A slow or missing
-// connection shouldn't stop anyone playing.
-const UPDATE_CHECK_TIMEOUT = 10 * time.Second
 
 // offerUpdate checks for an update before the game starts, and offers to install it. The user
 // can always ignore it and play anyway. It returns false if the user chose not to play after
@@ -71,7 +66,7 @@ func offerUpdate(log io.Writer) bool {
 // checkForUpdates checks for an update behind a dialog that says so, which the user can use
 // to skip the check. It gives up after UPDATE_CHECK_TIMEOUT.
 func checkForUpdates(found frontend.Installation) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), UPDATE_CHECK_TIMEOUT)
+	ctx, cancel := context.WithTimeout(context.Background(), config.UPDATE_CHECK_TIMEOUT)
 	defer cancel()
 
 	dialog, err := zenity.Progress(zenity.Title(frontend.UPDATE.Title), zenity.Pulsate(), zenity.CancelLabel("Skip"))
@@ -92,7 +87,7 @@ func checkForUpdates(found frontend.Installation) (string, error) {
 	_ = dialog.Close()
 
 	if errors.Is(err, context.DeadlineExceeded) {
-		return "", fmt.Errorf("it took longer than %s", UPDATE_CHECK_TIMEOUT)
+		return "", fmt.Errorf("it took longer than %s", config.UPDATE_CHECK_TIMEOUT)
 	}
 	if errors.Is(err, context.Canceled) {
 		return "", errors.New("the user skipped it")

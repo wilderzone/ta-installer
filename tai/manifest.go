@@ -115,7 +115,7 @@ func compressAsset(path string, name string) (string, uint64, error) {
 
 // Handle the "manifest" command.
 func GenerateManifestFile(logger *Logger, arguments arguments) error {
-	manifest, err := assets.CreateManifest(arguments.path)
+	manifest, err := assets.CreateManifest(arguments.path, config.MANIFEST_NAME)
 	if err != nil {
 		return userErrorf(err, "Couldn't read the asset files in %s to build the manifest.", arguments.path)
 	}

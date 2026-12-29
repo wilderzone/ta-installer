@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"wilderzone.org/tai/internal/assets"
+	"wilderzone.org/tai/internal/config"
 )
 
 // Handle the "verify" command.
@@ -94,7 +95,7 @@ func checkAssets(ctx context.Context, logger *Logger, root string, manifest Mani
 	var mu sync.Mutex
 	damaged := []Asset{}
 
-	parallel(ctx, manifest.Assets, VERIFY_CONCURRENCY, func(asset Asset) {
+	parallel(ctx, manifest.Assets, config.VERIFY_CONCURRENCY, func(asset Asset) {
 		results := assets.VerifyAsset(ctx, root, asset)
 		message := asset.Name
 		if ctx.Err() != nil {

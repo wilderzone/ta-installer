@@ -12,24 +12,15 @@ import (
 	"wilderzone.org/tai/internal/installation"
 )
 
-const PREFIX_DIRECTORY = "Prefix"
-const UMU_DIRECTORY = "umu"
-const UMU_EXECUTABLE = "umu-run"
-
 // The Windows user that Proton runs every game as, whoever is logged in.
 const PROTON_USER = "steamuser"
-
-// The identifier umu uses to look up per-game fixes. Tribes: Ascend's Steam application ID
-// opts the standalone build into the same Proton fixes the Steam release gets. If those
-// fixes ever do something the standalone build dislikes, "umu-default" turns them off.
-const UMU_GAME_ID = "umu-17080"
 
 func runtimeDirectory(game string) string {
 	return filepath.Join(game, config.RUNTIME_DIRECTORY)
 }
 
 func prefixDirectory(game string) string {
-	return filepath.Join(game, PREFIX_DIRECTORY)
+	return filepath.Join(game, config.PREFIX_DIRECTORY)
 }
 
 // documentsDirectory returns the documents directory the game sees: the one inside the
@@ -39,7 +30,7 @@ func documentsDirectory(game string) (string, error) {
 }
 
 func umuExecutable(game string) string {
-	return filepath.Join(runtimeDirectory(game), UMU_DIRECTORY, UMU_EXECUTABLE)
+	return filepath.Join(runtimeDirectory(game), config.UMU_EXECUTABLE)
 }
 
 // protonDirectory finds the unpacked Proton build inside the runtime directory. The build is
@@ -78,7 +69,7 @@ func windowsPath(path string) string {
 // has no way to repair itself.
 func runtimeEnvironment(game string, proton string) []string {
 	return []string{
-		"GAMEID=" + UMU_GAME_ID,
+		"GAMEID=" + config.UMU_GAME_ID,
 		"STORE=none",
 		"PROTONPATH=" + proton,
 		"WINEPREFIX=" + prefixDirectory(game),

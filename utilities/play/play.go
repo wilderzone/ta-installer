@@ -16,12 +16,9 @@ import (
 	"wilderzone.org/tai/internal/installation"
 )
 
-// The address of the Community login server (18.197.240.229).
-const DEFAULT_LOGIN_SERVER = "ta.kfk4ever.com"
 const LAUNCHER_LOG_NAME = "launch"
 const LAUNCHER_LOG_EXTENSION = "txt"
 const LAUNCHER_LOG_TIMESTAMP_FORMAT = "2006.01.02-15.04.05"
-const MAX_LOG_FILE_COUNT = 3
 
 type arguments struct {
 	prepare bool
@@ -96,7 +93,7 @@ func parseArguments(command []string) (arguments, []string, error) {
 	// runs this at the end of an install so the first launch isn't the one that pays for
 	// it. On a platform that runs the game directly this does nothing.
 	fs.BoolVar(&args.prepare, "prepare", false, "")
-	fs.StringVar(&args.loginServer, "hostx", DEFAULT_LOGIN_SERVER, "")
+	fs.StringVar(&args.loginServer, "hostx", config.DEFAULT_LOGIN_SERVER, "")
 
 	ignored := []string{}
 	remaining := command
@@ -184,7 +181,7 @@ func removeOldLogs(game string) ([]string, error) {
 
 	slices.Reverse(found)
 	for index, name := range found {
-		if index < MAX_LOG_FILE_COUNT {
+		if index < config.MAX_LOG_FILE_COUNT {
 			continue
 		}
 		err := os.Remove(filepath.Join(path, name))

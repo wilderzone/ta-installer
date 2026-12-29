@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"wilderzone.org/tai/internal/config"
 )
 
 func TestStartProcessPassesTheArguments(t *testing.T) {
@@ -28,8 +30,8 @@ func TestStartProcessPassesTheArguments(t *testing.T) {
 func TestTheGameCantBePinnedWithoutAShortcut(t *testing.T) {
 	// A test isn't started from a shortcut, so there's no ID to pass on.
 	appID, pinnable := gameAppID(io.Discard)
-	if appID != UNPINNABLE_APP_ID || pinnable {
-		t.Errorf("got %q, pinnable=%t; want %q, not pinnable", appID, pinnable, UNPINNABLE_APP_ID)
+	if appID != config.UNPINNABLE_APP_ID || pinnable {
+		t.Errorf("got %q, pinnable=%t; want %q, not pinnable", appID, pinnable, config.UNPINNABLE_APP_ID)
 	}
 }
 

@@ -14,13 +14,6 @@ import (
 	"wilderzone.org/tai/internal/installation"
 )
 
-const ICON_FILE = "icon.png"
-const ICON_NAME = "tribes-ascend"
-const UNINSTALL_ICON_FILE = "uninstall.png"
-const UNINSTALL_ICON_NAME = "tribes-ascend-uninstall"
-const PUGS_ICON_FILE = "pugs.png"
-const PUGS_ICON_NAME = "tribes-ascend-pugs"
-
 // desktopEntry is the subset of the Desktop Entry specification TAI writes.
 // See: https://specifications.freedesktop.org/desktop-entry-spec/latest/
 type desktopEntry struct {
@@ -54,16 +47,16 @@ type installationUtility struct {
 	comment  string
 }
 
-var VERIFY_UTILITY = installationUtility{VERIFY_NAME, VERIFY_SHORTCUT_NAME, "Verify " + config.PRODUCT_NAME, "Verify Files", "Check the game's files, and repair any that are damaged."}
-var UPDATE_UTILITY = installationUtility{UPDATE_NAME, UPDATE_SHORTCUT_NAME, "Update " + config.PRODUCT_NAME, "Check for Updates", "Update the game to the latest version."}
-var UNINSTALL_UTILITY = installationUtility{UNINSTALL_NAME, UNINSTALL_SHORTCUT_NAME, "Uninstall " + config.PRODUCT_NAME, "Uninstall", "Remove " + config.PRODUCT_NAME + " and its compatibility layer."}
+var VERIFY_UTILITY = installationUtility{config.VERIFY_NAME, config.VERIFY_SHORTCUT_NAME, "Verify " + config.PRODUCT_NAME, "Verify Files", "Check the game's files, and repair any that are damaged."}
+var UPDATE_UTILITY = installationUtility{config.UPDATE_NAME, config.UPDATE_SHORTCUT_NAME, "Update " + config.PRODUCT_NAME, "Check for Updates", "Update the game to the latest version."}
+var UNINSTALL_UTILITY = installationUtility{config.UNINSTALL_NAME, config.UNINSTALL_SHORTCUT_NAME, "Uninstall " + config.PRODUCT_NAME, "Uninstall", "Remove " + config.PRODUCT_NAME + " and its compatibility layer."}
 
 // UTILITY_ACTIONS are the installation utilities that the game's entry offers as actions.
 var UTILITY_ACTIONS = []installationUtility{VERIFY_UTILITY, UPDATE_UTILITY, UNINSTALL_UTILITY}
 
 // path returns where the utility is installed.
 func (u installationUtility) path(root string) string {
-	return filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, u.file)
+	return filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY, u.file)
 }
 
 // entry describes a desktop entry that runs the utility.
@@ -219,7 +212,7 @@ func removeInstalledIcon(data string, name string) {
 
 // removeInstalledIcons deletes every icon TAI installs, from wherever it landed.
 func removeInstalledIcons(data string) {
-	for _, name := range []string{ICON_NAME, UNINSTALL_ICON_NAME, PUGS_ICON_NAME} {
+	for _, name := range []string{config.ICON_NAME, config.UNINSTALL_ICON_NAME, config.PUGS_ICON_NAME} {
 		removeInstalledIcon(data, name)
 	}
 }
@@ -242,9 +235,9 @@ func installIcons(root string) installedIcons {
 		return installedIcons{}
 	}
 	return installedIcons{
-		game:      installIcon(root, data, ICON_FILE, ICON_NAME),
-		uninstall: installIcon(root, data, UNINSTALL_ICON_FILE, UNINSTALL_ICON_NAME),
-		pugs:      installIcon(root, data, PUGS_ICON_FILE, PUGS_ICON_NAME),
+		game:      installIcon(root, data, config.ICON_FILE, config.ICON_NAME),
+		uninstall: installIcon(root, data, config.UNINSTALL_ICON_FILE, config.UNINSTALL_ICON_NAME),
+		pugs:      installIcon(root, data, config.PUGS_ICON_FILE, config.PUGS_ICON_NAME),
 	}
 }
 
@@ -252,7 +245,7 @@ func installIcons(root string) installedIcons {
 // reports the name to reference it by - or an empty name if it couldn't be installed. A
 // previously installed copy is only removed once there's a replacement for it.
 func installIcon(root string, data string, file string, name string) string {
-	source := filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, file)
+	source := filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY, file)
 	opened, err := os.Open(source)
 	if err != nil {
 		return ""
@@ -290,10 +283,10 @@ func refreshDesktopDatabase() {
 // play utility rather than the game's executable directly, to account for the Linux
 // compatibility layer.
 func gameEntry(root string, icon string) desktopEntry {
-	launcher := filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, PLAY_NAME)
+	launcher := filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY, config.PLAY_NAME)
 	return desktopEntry{
 		Name:       config.PRODUCT_NAME,
-		Comment:    SHORTCUT_DESCRIPTION,
+		Comment:    config.SHORTCUT_DESCRIPTION,
 		Exec:       quoteExecArgument(launcher),
 		Icon:       icon,
 		Path:       installation.BinariesDirectory(root),
@@ -312,7 +305,7 @@ func gameEntry(root string, icon string) desktopEntry {
 func pugEntry(root string, icon string) desktopEntry {
 	entry := gameEntry(root, icon)
 	entry.Name = config.PRODUCT_NAME + " PUGs"
-	entry.Exec += " " + quoteExecArgument("-hostx=" + LOGIN_SERVER_PUG)
+	entry.Exec += " " + quoteExecArgument("-hostx=" + config.LOGIN_SERVER_PUG)
 	return entry
 }
 
@@ -332,11 +325,11 @@ func utilityActions(root string) []desktopAction {
 
 // writeGameEntries writes the game's desktop entries into a directory: one for each login server.
 func writeGameEntries(directory string, game desktopEntry, pugs desktopEntry) error {
-	err := writeDesktopEntry(filepath.Join(directory, SHORTCUT_NAME_MAIN), game)
+	err := writeDesktopEntry(filepath.Join(directory, config.SHORTCUT_NAME_MAIN), game)
 	if err != nil {
 		return err
 	}
-	return writeDesktopEntry(filepath.Join(directory, SHORTCUT_NAME_PUG), pugs)
+	return writeDesktopEntry(filepath.Join(directory, config.SHORTCUT_NAME_PUG), pugs)
 }
 
 // createShortcuts creates desktop entries that launch the game, one for each login server.
@@ -346,7 +339,7 @@ func writeGameEntries(directory string, game desktopEntry, pugs desktopEntry) er
 // They run the play utility rather than the game directly, so that a shortcut written by an
 // older installation keeps working if the game's launch mechanism is ever changed.
 func createShortcuts(logger *Logger, root string, includeDesktopShortcuts bool) error {
-	if !fileExists(filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, PLAY_NAME)) {
+	if !fileExists(filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY, config.PLAY_NAME)) {
 		return fmt.Errorf("create shortcuts: the play utility is missing")
 	}
 
@@ -423,25 +416,25 @@ func removeShortcuts(root string) error {
 	}
 
 	// The in-directory entries (may already be gone if the directory was cleared).
-	remove(filepath.Join(root, SHORTCUT_NAME_MAIN))
-	remove(filepath.Join(root, SHORTCUT_NAME_PUG))
-	remove(filepath.Join(root, UNINSTALL_SHORTCUT_NAME))
-	remove(filepath.Join(root, UPDATE_SHORTCUT_NAME))
-	remove(filepath.Join(root, VERIFY_SHORTCUT_NAME))
+	remove(filepath.Join(root, config.SHORTCUT_NAME_MAIN))
+	remove(filepath.Join(root, config.SHORTCUT_NAME_PUG))
+	remove(filepath.Join(root, config.UNINSTALL_SHORTCUT_NAME))
+	remove(filepath.Join(root, config.UPDATE_SHORTCUT_NAME))
+	remove(filepath.Join(root, config.VERIFY_SHORTCUT_NAME))
 
 	// The applications menu entries.
 	if applications := applicationsDirectory(); applications != "" {
-		remove(filepath.Join(applications, SHORTCUT_NAME_MAIN))
-		remove(filepath.Join(applications, SHORTCUT_NAME_PUG))
-		remove(filepath.Join(applications, UNINSTALL_SHORTCUT_NAME))
+		remove(filepath.Join(applications, config.SHORTCUT_NAME_MAIN))
+		remove(filepath.Join(applications, config.SHORTCUT_NAME_PUG))
+		remove(filepath.Join(applications, config.UNINSTALL_SHORTCUT_NAME))
 	} else if firstErr == nil {
 		firstErr = fmt.Errorf("locate the applications directory")
 	}
 
 	// The desktop entries.
 	if desktop := desktopDirectory(); desktop != "" {
-		remove(filepath.Join(desktop, SHORTCUT_NAME_MAIN))
-		remove(filepath.Join(desktop, SHORTCUT_NAME_PUG))
+		remove(filepath.Join(desktop, config.SHORTCUT_NAME_MAIN))
+		remove(filepath.Join(desktop, config.SHORTCUT_NAME_PUG))
 	} else if firstErr == nil {
 		firstErr = fmt.Errorf("locate the desktop directory")
 	}

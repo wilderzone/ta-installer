@@ -6,6 +6,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+
+	"wilderzone.org/tai/internal/config"
 )
 
 // directXInstalled reports whether the part of DirectX 9 that the game needs is installed.
@@ -31,7 +33,7 @@ func prerequisites(ctx context.Context, logger *Logger, arguments arguments) err
 	// Download the prerequisites asset.
 	logger.log(PREREQUISITES_DOWNLOADING)
 	spinner := logger.spin("")
-	err := download(ctx, DEFAULT_REPO, arguments.path, PREREQUISITES, nil)
+	err := download(ctx, config.DEFAULT_REPO, arguments.path, config.PREREQUISITES, nil)
 	spinner.stop()
 	if err != nil {
 		if cancelled := ctx.Err(); cancelled != nil {
@@ -44,8 +46,8 @@ func prerequisites(ctx context.Context, logger *Logger, arguments arguments) err
 
 	// Run both DX9 installation stages. The first stage only unpacks the
 	// redistributable into the temp directory, so it needs no special permissions.
-	prerequisite1 := filepath.Join(arguments.path, "Binaries", "Redist", "directx_Jun2010_redist.exe")
-	command1 := exec.CommandContext(ctx, prerequisite1, "/T:" + filepath.Join(arguments.path, TEMP_DIRECTORY, "dx"), "/Q")
+	prerequisite1 := filepath.Join(arguments.path, config.PREREQUISITES.Destination, config.PREREQUISITES.Files[0].File)
+	command1 := exec.CommandContext(ctx, prerequisite1, "/T:" + filepath.Join(arguments.path, config.TEMP_DIRECTORY, "dx"), "/Q")
 	err = command1.Run()
 	if err != nil {
 		return fmt.Errorf("extract DirectX 9 redistributable: %w", err)
@@ -66,7 +68,7 @@ func prerequisites(ctx context.Context, logger *Logger, arguments arguments) err
 	// runtime is the real signal, so a non-zero exit is not fatal until the check
 	// below has also failed. This tolerates codes that report success in disguise,
 	// such as 3010 (success, reboot required).
-	prerequisite2 := filepath.Join(arguments.path, TEMP_DIRECTORY, "dx", "DXSETUP.exe")
+	prerequisite2 := filepath.Join(arguments.path, config.TEMP_DIRECTORY, "dx", "DXSETUP.exe")
 	setupErr := runElevated(prerequisite2, "/silent")
 	// The exit code is only a hint (see above), so this error is otherwise dropped when the
 	// runtime turns out to be present. Surface it for debugging regardless.

@@ -16,7 +16,6 @@ import (
 
 const LOG_FILE_EXTENSION = ".txt"
 const LOG_TIMESTAMP_FORMAT = "2006.01.02-15.04.05"
-const MAX_LOG_FILE_COUNT = 3
 
 // runLog keeps a readable record of a run, for the result dialog's details button. It is replaced on each run.
 type runLog struct {
@@ -94,7 +93,7 @@ func removeOldLogs(installation Installation, utility Utility) ([]string, error)
 
 	slices.Reverse(found)
 	for index, name := range found {
-		if index < MAX_LOG_FILE_COUNT {
+		if index < config.MAX_LOG_FILE_COUNT {
 			continue
 		}
 		err := os.Remove(filepath.Join(path, name))

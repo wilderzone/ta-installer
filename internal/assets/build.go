@@ -6,8 +6,6 @@ import (
 	"io/fs"
 	"os"
 	"strings"
-
-	"wilderzone.org/tai/internal/config"
 )
 
 // CreateAsset builds a manifest asset from a given directory, checksumming every file.
@@ -57,8 +55,9 @@ func CreateAsset(path string, name string) (Asset, error) {
 	return asset, err
 }
 
-// CreateManifest builds a manifest from a given collection of asset files.
-func CreateManifest(path string) (Manifest, error) {
+// CreateManifest builds a manifest from a given collection of asset files. An existing manifest
+// among them, which goes by the given name, is skipped.
+func CreateManifest(path string, manifestName string) (Manifest, error) {
 	manifest := Manifest{}
 	manifest.Version = 0
 
@@ -70,7 +69,7 @@ func CreateManifest(path string) (Manifest, error) {
 
 		entryName := strings.ToLower(entry.Name())
 		hasJsonExtension := strings.HasSuffix(entryName, ".json")
-		isManifestFile := entryName == config.MANIFEST_NAME
+		isManifestFile := strings.EqualFold(entryName, manifestName)
 		if !entry.IsDir() && hasJsonExtension && !isManifestFile {
 			file, err := f.Open(path)
 			if err != nil {

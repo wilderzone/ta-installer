@@ -102,7 +102,7 @@ func TestRemoveOldLogsKeepsTheMostRecent(t *testing.T) {
 	// started if the year comes first and the hour is on a 24-hour clock.
 	utility := Utility{Command: "update"}
 	logs := []string{}
-	for run := range MAX_LOG_FILE_COUNT + 2 {
+	for run := range config.MAX_LOG_FILE_COUNT + 2 {
 		logs = append(logs, runLogName(utility, time.Date(2025, time.December, 31, 9 + run * 4, 0, 0, 0, time.Local)))
 	}
 	found := installationWithLogs(t, logs...)
@@ -120,7 +120,7 @@ func TestRemoveOldLogsKeepsTheMostRecent(t *testing.T) {
 	}
 	kept := remainingLogs(t, found)
 	if !slices.Equal(kept, recent) {
-		t.Errorf("kept %q, want the %d most recent: %q", kept, MAX_LOG_FILE_COUNT, recent)
+		t.Errorf("kept %q, want the %d most recent: %q", kept, config.MAX_LOG_FILE_COUNT, recent)
 	}
 }
 
@@ -136,7 +136,7 @@ func TestRemoveOldLogsLeavesOtherFilesAlone(t *testing.T) {
 		"update-notes.txt",               // Something else entirely.
 	}
 	runs := []string{}
-	for run := range MAX_LOG_FILE_COUNT + 1 {
+	for run := range config.MAX_LOG_FILE_COUNT + 1 {
 		runs = append(runs, runLogName(utility, time.Date(2026, time.January, 1 + run, 9, 0, 0, 0, time.Local)))
 	}
 	found := installationWithLogs(t, slices.Concat(others, runs)...)

@@ -24,7 +24,7 @@ func TestInstall(t *testing.T) {
 	for _, file := range PACKAGED_FILES {
 		s.expectFile(file, SCRIPT)
 	}
-	s.expectMissing(TEMP_DIRECTORY)
+	s.expectMissing(config.TEMP_DIRECTORY)
 	if !s.hasDesktopShortcut() {
 		t.Error("there's no shortcut on the desktop")
 	}
@@ -72,7 +72,7 @@ func TestInstallCanBeInterruptedAndResumed(t *testing.T) {
 	s := newSandbox(t)
 	s.repo.publish(1, CORE)
 	s.interrupt(CORE, "install", "-y").expect(1, "INSTALL_INTERRUPTED")
-	s.expectMissing(TEMP_DIRECTORY)
+	s.expectMissing(config.TEMP_DIRECTORY)
 
 	s.tai("install", "-y").expect(0, "INSTALL_SUCCESS")
 	s.expectAssets(CORE)
@@ -187,10 +187,10 @@ func TestUninstallFromInsideLeavesTheUtilities(t *testing.T) {
 	s.cdn.publishUtilities(string(cli))
 	s.tai("install", "-y").expect(0, "INSTALL_SUCCESS")
 
-	command.Path = s.path(filepath.Join(INSTALLATION_UTILITIES_DIRECTORY, config.CLI_NAME))
+	command.Path = s.path(filepath.Join(config.INSTALLATION_UTILITIES_DIRECTORY, config.CLI_NAME))
 	s.run(command).expect(0, "UNINSTALL_SUCCESS")
 	entries, err := os.ReadDir(s.root)
-	if err != nil || len(entries) != 1 || entries[0].Name() != INSTALLATION_UTILITIES_DIRECTORY {
+	if err != nil || len(entries) != 1 || entries[0].Name() != config.INSTALLATION_UTILITIES_DIRECTORY {
 		t.Errorf("got %v (%v), want only the utilities to be left", entries, err)
 	}
 }
@@ -220,8 +220,8 @@ func TestListFiltersTheManifest(t *testing.T) {
 // The release job compares this message with the tag, so it has to be the version alone.
 func TestVersion(t *testing.T) {
 	s := newSandbox(t)
-	if got := s.run(s.command("version", "-m")).events()["VERSION_INSTALLER"]; got != VERSION {
-		t.Errorf("got %q, want %q", got, VERSION)
+	if got := s.run(s.command("version", "-m")).events()["VERSION_INSTALLER"]; got != config.VERSION {
+		t.Errorf("got %q, want %q", got, config.VERSION)
 	}
 }
 

@@ -23,8 +23,8 @@ func runtimeDirectory(root string) string {
 // installationUtilitiesAreMissing: cheap, and only ever used to decide whether to fetch it,
 // never to declare an installation broken.
 func runtimeIsMissing(root string) bool {
-	for _, file := range COMPATIBILITY_RUNTIME.Files {
-		if !fileExists(filepath.Join(root, COMPATIBILITY_RUNTIME.Destination, file.File)) {
+	for _, file := range config.COMPATIBILITY_RUNTIME.Files {
+		if !fileExists(filepath.Join(root, config.COMPATIBILITY_RUNTIME.Destination, file.File)) {
 			return true
 		}
 	}
@@ -45,18 +45,18 @@ func downloadRuntime(ctx context.Context, logger *Logger, root string) error {
 	logger.log(RUNTIME_DOWNLOADING)
 	counter := logger.count(1, "Downloading")
 	defer counter.done()
-	progress := counter.measure(COMPATIBILITY_RUNTIME.PackedSize)
+	progress := counter.measure(config.COMPATIBILITY_RUNTIME.PackedSize)
 
-	err := download(ctx, DEFAULT_REPO, root, COMPATIBILITY_RUNTIME, progress)
+	err := download(ctx, config.DEFAULT_REPO, root, config.COMPATIBILITY_RUNTIME, progress)
 	if err != nil {
 		if cancelled := ctx.Err(); cancelled != nil {
 			return cancelled
 		}
-		counter.next(COMPATIBILITY_RUNTIME.Name + ": " + logger.colour("Failed", RED))
+		counter.next(config.COMPATIBILITY_RUNTIME.Name + ": " + logger.colour("Failed", RED))
 		return userErrorf(err, "Couldn't download the compatibility layer, so the game won't be able to start.")
 	}
 
-	counter.next(COMPATIBILITY_RUNTIME.Name + ": " + logger.colour("Downloaded", GREEN))
+	counter.next(config.COMPATIBILITY_RUNTIME.Name + ": " + logger.colour("Downloaded", GREEN))
 	return nil
 }
 
@@ -70,7 +70,7 @@ func verifyRuntime(ctx context.Context, logger *Logger, arguments arguments) {
 		return
 	}
 
-	asset, err := getPublishedAsset(ctx, DEFAULT_REPO, RUNTIME_CHECKSUMS_SOURCE, COMPATIBILITY_RUNTIME)
+	asset, err := getPublishedAsset(ctx, config.DEFAULT_REPO, config.RUNTIME_CHECKSUMS_SOURCE, config.COMPATIBILITY_RUNTIME)
 	if err != nil {
 		// A cancelled run reports the interruption itself; this wasn't skipped.
 		if ctx.Err() == nil {
@@ -121,9 +121,9 @@ func verifyRuntime(ctx context.Context, logger *Logger, arguments arguments) {
 // A failure here is reported but not fatal. The runtime is installed either way, and the
 // launcher prepares the prefix itself on first launch if this didn't get to it.
 func ensureRuntime(ctx context.Context, logger *Logger, root string) error {
-	launcher := filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY, PLAY_NAME)
+	launcher := filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY, config.PLAY_NAME)
 	if !fileExists(launcher) {
-		logger.detail("prepare the compatibility layer", fmt.Errorf("%s isn't installed", PLAY_NAME))
+		logger.detail("prepare the compatibility layer", fmt.Errorf("%s isn't installed", config.PLAY_NAME))
 		return nil
 	}
 

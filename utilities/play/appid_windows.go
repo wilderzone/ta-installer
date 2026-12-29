@@ -8,12 +8,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+	"wilderzone.org/tai/internal/config"
 )
-
-// UNPINNABLE_APP_ID is the AppUserModelID the game is started with when there's no shortcut
-// to take one from. There's no shortcut to pin in the game's place either, so its windows
-// can't be pinned at all.
-const UNPINNABLE_APP_ID = "Wilderzone.TribesAscend.Unpinnable"
 
 // The flags of a process's startup information that say what its title holds.
 const STARTF_TITLEISLINKNAME = 0x00000800
@@ -205,17 +201,17 @@ func gameAppID(log io.Writer) (string, bool) {
 	}
 	if flags & STARTF_TITLEISLINKNAME == 0 || title == "" {
 		fmt.Fprintln(log, "Taskbar: not started from a shortcut, so the game can't be pinned.")
-		return UNPINNABLE_APP_ID, false
+		return config.UNPINNABLE_APP_ID, false
 	}
 	link := title
 	appID, err := shortcutAppID(link)
 	if err != nil {
 		fmt.Fprintf(log, "Taskbar: couldn't read an AppUserModelID, so the game can't be pinned: %s\n", err.Error())
-		return UNPINNABLE_APP_ID, false
+		return config.UNPINNABLE_APP_ID, false
 	}
 	if appID == "" {
 		fmt.Fprintf(log, "Taskbar: %s has no AppUserModelID, so the game can't be pinned.\n", link)
-		return UNPINNABLE_APP_ID, false
+		return config.UNPINNABLE_APP_ID, false
 	}
 	fmt.Fprintf(log, "Taskbar: %s, from %s\n", appID, link)
 	return appID, true

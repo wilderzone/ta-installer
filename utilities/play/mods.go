@@ -11,14 +11,9 @@ import (
 	"path/filepath"
 
 	"wilderzone.org/tai/internal/assets"
+	"wilderzone.org/tai/internal/config"
 	"wilderzone.org/tai/internal/installation"
 )
-
-// TAMODS_ASSET is the name of the manifest asset that installs TAMods.
-const TAMODS_ASSET = "TA Mods"
-
-// TAMODS_DLL is the build of TAMods that's loaded, from the TAMods asset's destination.
-const TAMODS_DLL = "TAMods.dll"
 
 // ORIGINAL_SUFFIX marks the game's own copy of a DLL, while TAMods stands in for it.
 const ORIGINAL_SUFFIX = ".tai-original"
@@ -96,15 +91,15 @@ func removeMods(game string, log io.Writer) {
 // manifest has for it. The path is empty if TAMods isn't installed.
 func tamodsDLL(game string, manifest assets.Manifest) (string, string, error) {
 	for _, asset := range manifest.Assets {
-		if asset.Name != TAMODS_ASSET {
+		if asset.Name != config.TAMODS_ASSET {
 			continue
 		}
 		for _, file := range asset.Files {
-			if file.File == TAMODS_DLL {
+			if file.File == config.TAMODS_DLL {
 				return filepath.Join(game, asset.Destination, file.File), file.Checksum, nil
 			}
 		}
-		return "", "", fmt.Errorf("the manifest's %s asset doesn't include %s", TAMODS_ASSET, TAMODS_DLL)
+		return "", "", fmt.Errorf("the manifest's %s asset doesn't include %s", config.TAMODS_ASSET, config.TAMODS_DLL)
 	}
 	return "", "", nil
 }

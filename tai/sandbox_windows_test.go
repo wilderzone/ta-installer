@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"golang.org/x/sys/windows/registry"
+	"wilderzone.org/tai/internal/config"
 )
 
 // PACKAGED_FILES has a file from each of the packages that TAI looks after itself.
@@ -14,7 +15,7 @@ var PACKAGED_FILES = []string{"Installer/play.exe"}
 // enterSandbox points everything outside the installation at the given home. Without this, the
 // CLI would create and delete the real user's shortcuts, settings, and Registry entry.
 func enterSandbox(home string) {
-	UNINSTALLER_REGISTRY_PATH = sandboxRegistryPath(home)
+	config.UNINSTALLER_REGISTRY_PATH = sandboxRegistryPath(home)
 	getSpecialFolder = func(folder string) (string, error) {
 		path := filepath.Join(home, folder)
 		return path, os.MkdirAll(path, os.FileMode(0755))

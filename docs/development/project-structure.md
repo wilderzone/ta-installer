@@ -15,3 +15,5 @@ TAI is built from a [single Git repository](https://github.com/wilderzone/ta-ins
 | Installation utilities | `/utilities` | Go            | Runtime installation utilities, as built to `verify.exe`, `uninstall.exe`, etc.                          |
 
 All of the Go code belongs to a single Go module, defined by `go.mod` in the root of the repository. Commands such as `go test ./...` cover the CLI, the shared libraries, and the installation utilities.
+
+The names, locations, servers, and limits that the Go code uses are all kept in `/internal/config`.

@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"compress/gzip"
 	"os"
+
+	"wilderzone.org/tai/internal/config"
 )
 
 // PACKAGED_FILES has a file from each of the packages that TAI looks after itself.
@@ -32,6 +34,6 @@ func (r *repository) publishRuntime() {
 	_, _ = writer.Write([]byte(SCRIPT))
 	_ = writer.Close()
 	_ = compressor.Close()
-	r.host(COMPATIBILITY_RUNTIME.Source, archive.Bytes())
-	r.hostJSON(RUNTIME_CHECKSUMS_SOURCE, Asset{Files: []File{{File: "umu/umu-run", Checksum: checksum(SCRIPT)}}})
+	r.host(config.COMPATIBILITY_RUNTIME.Source, archive.Bytes())
+	r.hostJSON(config.RUNTIME_CHECKSUMS_SOURCE, Asset{Files: []File{{File: "umu/umu-run", Checksum: checksum(SCRIPT)}}})
 }

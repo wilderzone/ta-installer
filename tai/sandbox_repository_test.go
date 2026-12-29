@@ -145,15 +145,15 @@ func (r *repository) publishUtilities(cli string) {
 	r.t.Helper()
 	contents := map[string]string{}
 	listed := Asset{}
-	for _, file := range INSTALLATION_UTILITIES.Files {
+	for _, file := range config.INSTALLATION_UTILITIES.Files {
 		contents[file.File] = SCRIPT
 		if file.File == config.CLI_NAME {
 			contents[file.File] = cli
 		}
 		listed.Files = append(listed.Files, File{File: file.File, Checksum: checksum(contents[file.File])})
 	}
-	r.host(INSTALLATION_UTILITIES.Source, zipFiles(r.t, contents))
-	r.hostJSON(UTILITIES_CHECKSUMS_SOURCE, listed)
+	r.host(config.INSTALLATION_UTILITIES.Source, zipFiles(r.t, contents))
+	r.hostJSON(config.UTILITIES_CHECKSUMS_SOURCE, listed)
 }
 
 func checksum(contents string) string {

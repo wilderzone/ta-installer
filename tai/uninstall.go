@@ -10,6 +10,7 @@ import (
 	"slices"
 
 	"wilderzone.org/tai/internal/assets"
+	"wilderzone.org/tai/internal/config"
 	"wilderzone.org/tai/internal/installation"
 )
 
@@ -159,7 +160,7 @@ func removeInstallation(ctx context.Context, logger *Logger, root string, includ
 	skipUtilities := runningInsideUtilities(root)
 	targets := make([]os.DirEntry, 0, len(entries))
 	for _, entry := range entries {
-		if skipUtilities && entry.Name() == INSTALLATION_UTILITIES_DIRECTORY {
+		if skipUtilities && entry.Name() == config.INSTALLATION_UTILITIES_DIRECTORY {
 			continue
 		}
 		targets = append(targets, entry)
@@ -222,7 +223,7 @@ func runningInsideUtilities(root string) bool {
 	if resolved, err := filepath.EvalSymlinks(self); err == nil {
 		self = resolved
 	}
-	utilities := filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY)
+	utilities := filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY)
 	if resolved, err := filepath.EvalSymlinks(utilities); err == nil {
 		utilities = resolved
 	}

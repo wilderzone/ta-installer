@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+
+	"wilderzone.org/tai/internal/config"
 )
 
 // Handle the "version" command.
 func Version(ctx context.Context, logger *Logger, arguments arguments) error {
-	logger.log(VERSION_INSTALLER, VERSION)
+	logger.log(VERSION_INSTALLER, config.VERSION)
 
 	if len(arguments.path) != 0 {
 		manifest, err := readManifest(logger, arguments.path)

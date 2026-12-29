@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"wilderzone.org/tai/internal/config"
 )
 
 // These tell the test binary to act as the CLI, inside the given sandbox.
@@ -31,7 +33,7 @@ func TestMain(m *testing.M) {
 	if cdn == "" || home == "" {
 		panic("incomplete sandbox")
 	}
-	DEFAULT_REPO = cdn
+	config.DEFAULT_REPO = cdn
 	enterSandbox(home)
 	main()
 	os.Exit(0)
@@ -192,7 +194,7 @@ func (s *sandbox) expectManifest(version uint32, want ...string) {
 
 // hasDesktopShortcut reports whether the game has a shortcut on the user's desktop.
 func (s *sandbox) hasDesktopShortcut() bool {
-	return fileExists(filepath.Join(s.home, "Desktop", SHORTCUT_NAME_MAIN))
+	return fileExists(filepath.Join(s.home, "Desktop", config.SHORTCUT_NAME_MAIN))
 }
 
 // result is what came of a run of the CLI.

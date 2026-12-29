@@ -13,14 +13,8 @@ import (
 	"strings"
 
 	"wilderzone.org/tai/internal/assets"
+	"wilderzone.org/tai/internal/config"
 )
-
-// CONFIG_ASSETS are the assets that TAMods reads from its config directory rather than from
-// the installation, each with the subdirectory of the config directory it belongs in.
-var CONFIG_ASSETS = map[string]string{
-	"Ubermenu": "",
-	"Routes":   "routes",
-}
 
 // CONFIG_RECORD_NAME is the file in TAMods' config directory that records the checksum of
 // each file copied into it, keyed by the file's path within the directory.
@@ -68,7 +62,7 @@ const (
 	CONFIG_DELETED                         // The copy there has been deleted, so it stayed deleted.
 )
 
-// copyModConfig copies the installation's CONFIG_ASSETS into TAMods' config directory.
+// copyModConfig copies the installation's TAMODS_CONFIG_ASSETS into TAMods' config directory.
 //
 // The files there are the user's: Ubermenu saves its settings into its own files, and
 // config.lua is there to be edited. So a file is only copied where there isn't one yet, and
@@ -76,23 +70,23 @@ const (
 // was copied. A file that someone else put there is treated as a copy only if it's exactly the
 // installation's version. Any other file, or a copy that's been changed or deleted since it
 // was copied, is left as it is.
-func copyModConfig(game string, manifest assets.Manifest, config string, log io.Writer) {
-	fmt.Fprintf(log, "TAMods' config directory: %s\n", config)
+func copyModConfig(game string, manifest assets.Manifest, directory string, log io.Writer) {
+	fmt.Fprintf(log, "TAMods' config directory: %s\n", directory)
 
-	record := readConfigRecord(config)
+	record := readConfigRecord(directory)
 	counts := map[configOutcome]int{}
 	failed := 0
 	changed := false
 	edited := []string{}
 	for _, asset := range manifest.Assets {
-		subdirectory, ok := CONFIG_ASSETS[asset.Name]
+		subdirectory, ok := config.TAMODS_CONFIG_ASSETS[asset.Name]
 		if !ok {
 			continue
 		}
 		for _, file := range asset.Files {
 			key := filepath.ToSlash(filepath.Join(subdirectory, file.File))
 			source := filepath.Join(game, asset.Destination, file.File)
-			destination := filepath.Join(config, subdirectory, file.File)
+			destination := filepath.Join(directory, subdirectory, file.File)
 			outcome, err := copyConfigFile(source, destination, file.Checksum, record[key])
 			if err != nil {
 				fmt.Fprintf(log, "Couldn't copy %s into TAMods' config directory: %s\n", key, err.Error())
@@ -121,7 +115,7 @@ func copyModConfig(game string, manifest assets.Manifest, config string, log io.
 	if !changed {
 		return
 	}
-	err := writeConfigRecord(config, record)
+	err := writeConfigRecord(directory, record)
 	if err != nil {
 		fmt.Fprintf(log, "Couldn't record the files copied into TAMods' config directory: %s\n", err.Error())
 	}
@@ -196,9 +190,9 @@ func checksumFile(path string) (string, error) {
 
 // readConfigRecord reads the record of the files copied into TAMods' config directory. A record
 // that's missing or unreadable is an empty one: every file there is then treated as the user's.
-func readConfigRecord(config string) map[string]string {
+func readConfigRecord(directory string) map[string]string {
 	record := map[string]string{}
-	contents, err := os.ReadFile(filepath.Join(config, CONFIG_RECORD_NAME))
+	contents, err := os.ReadFile(filepath.Join(directory, CONFIG_RECORD_NAME))
 	if err != nil {
 		return record
 	}
@@ -211,10 +205,10 @@ func readConfigRecord(config string) map[string]string {
 }
 
 // writeConfigRecord replaces the record of the files copied into TAMods' config directory.
-func writeConfigRecord(config string, record map[string]string) error {
+func writeConfigRecord(directory string, record map[string]string) error {
 	contents, err := json.MarshalIndent(record, "", "\t")
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(config, CONFIG_RECORD_NAME), contents, os.FileMode(0644))
+	return os.WriteFile(filepath.Join(directory, CONFIG_RECORD_NAME), contents, os.FileMode(0644))
 }

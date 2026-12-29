@@ -10,6 +10,7 @@ import (
 
 	"github.com/jxeng/shortcut"
 	"golang.org/x/sys/windows"
+	"wilderzone.org/tai/internal/config"
 )
 
 var procPropVariantClear = windows.NewLazySystemDLL("ole32.dll").NewProc("PropVariantClear")
@@ -62,7 +63,7 @@ func TestGameShortcutsCarryAnAppIDEach(t *testing.T) {
 	}
 	game := shortcut.Shortcut{Target: target, WorkingDirectory: directory}
 	pugs := game
-	pugs.Arguments = "-hostx=" + LOGIN_SERVER_PUG
+	pugs.Arguments = "-hostx=" + config.LOGIN_SERVER_PUG
 
 	// Twice, because verify writes the shortcuts again over the ones install wrote.
 	for range 2 {
@@ -71,7 +72,7 @@ func TestGameShortcutsCarryAnAppIDEach(t *testing.T) {
 		}
 		// Each login server's shortcut needs its own ID, or the taskbar couldn't tell which of
 		// them to pin for a running game.
-		for name, want := range map[string]string{SHORTCUT_NAME_MAIN: APP_ID_MAIN, SHORTCUT_NAME_PUG: APP_ID_PUG} {
+		for name, want := range map[string]string{config.SHORTCUT_NAME_MAIN: config.APP_ID_MAIN, config.SHORTCUT_NAME_PUG: config.APP_ID_PUG} {
 			if got := readShortcutAppID(t, filepath.Join(directory, name)); got != want {
 				t.Errorf("%s: got AppUserModelID %q, want %q", name, got, want)
 			}
@@ -80,7 +81,7 @@ func TestGameShortcutsCarryAnAppIDEach(t *testing.T) {
 }
 
 func TestShortcutsGoWithoutAnAppIDUnlessGivenOne(t *testing.T) {
-	path := filepath.Join(t.TempDir(), UNINSTALL_SHORTCUT_NAME)
+	path := filepath.Join(t.TempDir(), config.UNINSTALL_SHORTCUT_NAME)
 	target, err := os.Executable()
 	if err != nil {
 		t.Fatalf("locate a target: %v", err)

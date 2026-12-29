@@ -21,15 +21,15 @@ func TestUnrecognisedArgumentsAreIgnored(t *testing.T) {
 		prepare bool
 		ignored []string
 	}{
-		{"no arguments", []string{}, DEFAULT_LOGIN_SERVER, false, []string{}},
+		{"no arguments", []string{}, config.DEFAULT_LOGIN_SERVER, false, []string{}},
 		{"only known flags", []string{"-hostx=ta.example.com", "-prepare"}, "ta.example.com", true, []string{}},
 		{"two dashes", []string{"--hostx=ta.example.com"}, "ta.example.com", false, []string{}},
 		{"unknown flag with its value", []string{"-hostx=ta.example.com", "-appid=Example"}, "ta.example.com", false, []string{"-appid=Example"}},
-		{"unknown flag before a known one", []string{"-new", "-prepare"}, DEFAULT_LOGIN_SERVER, true, []string{"-new"}},
+		{"unknown flag before a known one", []string{"-new", "-prepare"}, config.DEFAULT_LOGIN_SERVER, true, []string{"-new"}},
 		{"unknown flag's value given separately", []string{"-appid", "Example", "-hostx=ta.example.com"}, "ta.example.com", false, []string{"-appid", "Example"}},
 		{"known flag's value given separately", []string{"-hostx", "ta.example.com", "-new"}, "ta.example.com", false, []string{"-new"}},
 		{"known flag's value that looks like a flag", []string{"-hostx", "-new"}, "-new", false, []string{}},
-		{"help flags", []string{"-h", "-help", "-prepare"}, DEFAULT_LOGIN_SERVER, true, []string{"-h", "-help"}},
+		{"help flags", []string{"-h", "-help", "-prepare"}, config.DEFAULT_LOGIN_SERVER, true, []string{"-h", "-help"}},
 		{"stray argument", []string{"stray", "-hostx=ta.example.com"}, "ta.example.com", false, []string{"stray"}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -177,7 +177,7 @@ func TestRemoveOldLogsKeepsTheMostRecent(t *testing.T) {
 	// new year. Logs are ordered by their names alone, which are only in the order the runs
 	// started if the year comes first and the hour is on a 24-hour clock.
 	logs := []string{}
-	for run := range MAX_LOG_FILE_COUNT + 2 {
+	for run := range config.MAX_LOG_FILE_COUNT + 2 {
 		logs = append(logs, launchLog(time.Date(2025, time.December, 31, 9 + run * 4, 0, 0, 0, time.Local)))
 	}
 	game := installationWithLogs(t, logs...)
@@ -195,7 +195,7 @@ func TestRemoveOldLogsKeepsTheMostRecent(t *testing.T) {
 	}
 	kept := remainingLogs(t, game)
 	if !slices.Equal(kept, recent) {
-		t.Errorf("kept %q, want the %d most recent: %q", kept, MAX_LOG_FILE_COUNT, recent)
+		t.Errorf("kept %q, want the %d most recent: %q", kept, config.MAX_LOG_FILE_COUNT, recent)
 	}
 }
 
@@ -210,7 +210,7 @@ func TestRemoveOldLogsLeavesOtherFilesAlone(t *testing.T) {
 		"launch-options.txt",             // Something else entirely.
 	}
 	launches := []string{}
-	for run := range MAX_LOG_FILE_COUNT + 1 {
+	for run := range config.MAX_LOG_FILE_COUNT + 1 {
 		launches = append(launches, launchLog(time.Date(2026, time.January, 1 + run, 9, 0, 0, 0, time.Local)))
 	}
 	game := installationWithLogs(t, slices.Concat(others, launches)...)

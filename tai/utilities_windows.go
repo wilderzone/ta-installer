@@ -9,6 +9,7 @@ import (
 	"syscall"
 
 	"github.com/jxeng/shortcut"
+	"wilderzone.org/tai/internal/config"
 )
 
 // CREATE_NO_WINDOW starts the deferred replace process without flashing up a console window.
@@ -22,14 +23,14 @@ func replaceInPlace(stagedPath string, targetPath string) error {
 }
 
 func createUninstallShortcut(root string) error {
-	cwd := filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY)
-	target := filepath.Join(cwd, "uninstall.exe")
-	path := filepath.Join(root, UNINSTALL_SHORTCUT_NAME)
+	cwd := filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY)
+	target := filepath.Join(cwd, config.UNINSTALL_NAME)
+	path := filepath.Join(root, config.UNINSTALL_SHORTCUT_NAME)
 
 	sc := shortcut.Shortcut{
 		ShortcutPath:     path,
 		Target:           target,
-		IconLocation:     bundledIcon(root, UNINSTALL_ICON_FILE, "%SystemRoot%\\System32\\SHELL32.dll,2"),
+		IconLocation:     bundledIcon(root, config.UNINSTALL_ICON_FILE, "%SystemRoot%\\System32\\SHELL32.dll,2"),
 		Arguments:        "",
 		Description:      "Uninstall Tribes: Ascend",
 		Hotkey:           "",
@@ -49,7 +50,7 @@ func createUninstallShortcut(root string) error {
 // files over the locked ones once this process exits and releases them, then removes the
 // staging directory and deletes itself. It mirrors the uninstaller's deferred cleanup.
 func scheduleUtilitiesReplace(staging string, installer string, files []string) {
-	source := filepath.Join(staging, INSTALLATION_UTILITIES_DIRECTORY)
+	source := filepath.Join(staging, config.INSTALLATION_UTILITIES_DIRECTORY)
 
 	var script strings.Builder
 	script.WriteString("@echo off\r\n:retry\r\nset FAILED=\r\n")

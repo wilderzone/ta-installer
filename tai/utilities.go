@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"wilderzone.org/tai/internal/assets"
+	"wilderzone.org/tai/internal/config"
 )
 
 func downloadInstallationUtilities(ctx context.Context, logger *Logger, arguments arguments) error {
@@ -18,7 +19,7 @@ func downloadInstallationUtilities(ctx context.Context, logger *Logger, argument
 
 	// Download.
 	spinner := logger.spin("")
-	err := download(ctx, DEFAULT_REPO, arguments.path, INSTALLATION_UTILITIES, nil)
+	err := download(ctx, config.DEFAULT_REPO, arguments.path, config.INSTALLATION_UTILITIES, nil)
 	spinner.stop()
 	if err != nil {
 		return err
@@ -29,8 +30,8 @@ func downloadInstallationUtilities(ctx context.Context, logger *Logger, argument
 }
 
 func installationUtilitiesAreMissing(arguments arguments) bool {
-	for _, file := range INSTALLATION_UTILITIES.Files {
-		path := filepath.Join(arguments.path, INSTALLATION_UTILITIES_DIRECTORY, file.File)
+	for _, file := range config.INSTALLATION_UTILITIES.Files {
+		path := filepath.Join(arguments.path, config.INSTALLATION_UTILITIES_DIRECTORY, file.File)
 		exists := fileExists(path)
 		if !exists {
 			return true
@@ -47,7 +48,7 @@ func installationUtilitiesAreMissing(arguments arguments) bool {
 func verifyUtilities(ctx context.Context, logger *Logger, arguments arguments) {
 	// The checksums live on the CDN, not in this binary, so this needs the network. If it's
 	// unavailable, the game files have still been verified - don't fail over it.
-	util, err := getPublishedAsset(ctx, DEFAULT_REPO, UTILITIES_CHECKSUMS_SOURCE, INSTALLATION_UTILITIES)
+	util, err := getPublishedAsset(ctx, config.DEFAULT_REPO, config.UTILITIES_CHECKSUMS_SOURCE, config.INSTALLATION_UTILITIES)
 	if err != nil {
 		// A cancelled run reports the interruption itself; this wasn't skipped.
 		if ctx.Err() == nil {
@@ -87,7 +88,7 @@ func repairUtilities(ctx context.Context, logger *Logger, root string, damaged [
 		logger.detail("stage utilities repair", err)
 		return
 	}
-	err = download(ctx, DEFAULT_REPO, staging, INSTALLATION_UTILITIES, nil)
+	err = download(ctx, config.DEFAULT_REPO, staging, config.INSTALLATION_UTILITIES, nil)
 	if err != nil {
 		_ = os.RemoveAll(staging)
 		// A cancelled run reports the interruption itself; nothing has been touched yet.
@@ -99,8 +100,8 @@ func repairUtilities(ctx context.Context, logger *Logger, root string, damaged [
 		return
 	}
 
-	source := filepath.Join(staging, INSTALLATION_UTILITIES_DIRECTORY)
-	installer := filepath.Join(root, INSTALLATION_UTILITIES_DIRECTORY)
+	source := filepath.Join(staging, config.INSTALLATION_UTILITIES_DIRECTORY)
+	installer := filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY)
 	// The directory may be gone entirely if every utility was missing.
 	_ = os.MkdirAll(installer, os.FileMode(0777))
 	repaired := []string{}

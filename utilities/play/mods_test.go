@@ -30,7 +30,7 @@ func moddableGame(t *testing.T, withMods bool) string {
 	manifest := `{"assets":[{"name":"Core","destination":"/Binaries/Win32"}]}`
 	if withMods {
 		manifest = `{"assets":[{"name":"Core","destination":"/Binaries/Win32"},{"name":"TA Mods","destination":"/Mods/TAMods","files":[{"checksum":"` + checksum("tamods") + `","file":"TAMods.dll"}]}]}`
-		write(filepath.Join(game, "Mods", "TAMods", TAMODS_DLL), "tamods")
+		write(filepath.Join(game, "Mods", "TAMods", config.TAMODS_DLL), "tamods")
 	}
 	write(filepath.Join(game, config.MANIFEST_NAME), manifest)
 	return game
@@ -112,7 +112,7 @@ func TestModsAreRemovedEvenOnceTAModsIsUninstalled(t *testing.T) {
 
 func TestModsAreSkippedWhenTAModsIsMissing(t *testing.T) {
 	game := moddableGame(t, true)
-	if err := os.Remove(filepath.Join(game, "Mods", "TAMods", TAMODS_DLL)); err != nil {
+	if err := os.Remove(filepath.Join(game, "Mods", "TAMods", config.TAMODS_DLL)); err != nil {
 		t.Fatalf("remove TAMods: %v", err)
 	}
 
@@ -139,7 +139,7 @@ func TestModsAreOnlyAppliedWhenInstalled(t *testing.T) {
 
 func TestModsArentAppliedFromADamagedInstallation(t *testing.T) {
 	game := moddableGame(t, true)
-	if err := os.WriteFile(filepath.Join(game, "Mods", "TAMods", TAMODS_DLL), []byte("damaged"), os.FileMode(0644)); err != nil {
+	if err := os.WriteFile(filepath.Join(game, "Mods", "TAMods", config.TAMODS_DLL), []byte("damaged"), os.FileMode(0644)); err != nil {
 		t.Fatalf("damage TAMods: %v", err)
 	}
 
