@@ -47,29 +47,9 @@ const UNINSTALLER_HELP_LINK = "https://wilderzone.org/docs/ta-installer"
 const UNINSTALLER_UPDATES_LINK = "https://wilderzone.org/docs/ta-installer/updates"
 const UNINSTALLER_PUBLISHER = "Wilderzone"
 
-// The location of the utilities' checksums, relative to the repository. Fetched at verify
-// time and hashed against the installed utilities.
+// The locations of the utilities package and its checksums, relative to the repository.
+const UTILITIES_SOURCE = "/installer/Installer-windows-amd64.zip"
 const UTILITIES_CHECKSUMS_SOURCE = "/installer/Installer-windows-amd64.json"
-
-// The installation utilities package. Checksums are deliberately omitted: they're fetched
-// from UTILITIES_CHECKSUMS_SOURCE. The file names are still needed so
-// installationUtilitiesAreMissing can tell whether the utilities are already installed.
-var INSTALLATION_UTILITIES = assets.Asset{
-	Name:        "Installation Utilities",
-	Type:        assets.PREREQUISITE,
-	Source:      "/installer/Installer-windows-amd64.zip",
-	Destination: "/" + INSTALLATION_UTILITIES_DIRECTORY,
-	Files: []assets.File{
-		{File: CLI_NAME},
-		{File: PLAY_NAME},
-		{File: UNINSTALL_NAME},
-		{File: UPDATE_NAME},
-		{File: VERIFY_NAME},
-		{File: ICON_FILE},
-		{File: PUGS_ICON_FILE},
-		{File: UNINSTALL_ICON_FILE},
-	},
-}
 
 // The DirectX 9 redistributable.
 var PREREQUISITES = assets.Asset{

@@ -5,7 +5,11 @@
 // Windows API, or the format of a file name) is kept with that code instead.
 package config
 
-import "time"
+import (
+	"time"
+
+	"wilderzone.org/tai/internal/assets"
+)
 
 const PRODUCT_NAME = "Tribes: Ascend"
 const VERSION = "0.3.0"
@@ -23,6 +27,26 @@ const INSTALLATION_UTILITIES_DIRECTORY = "Installer"
 const LOGS_DIRECTORY = "Logs"
 const MANIFEST_NAME = "manifest.json"
 const TEMP_DIRECTORY = "Temp"
+
+// The installation utilities package. Checksums are deliberately omitted: they're fetched
+// from UTILITIES_CHECKSUMS_SOURCE. The file names are still needed so TAI can tell whether
+// the utilities are already installed.
+var INSTALLATION_UTILITIES = assets.Asset{
+	Name:        "Installation Utilities",
+	Type:        assets.PREREQUISITE,
+	Source:      UTILITIES_SOURCE,
+	Destination: "/" + INSTALLATION_UTILITIES_DIRECTORY,
+	Files: []assets.File{
+		{File: CLI_NAME},
+		{File: PLAY_NAME},
+		{File: UNINSTALL_NAME},
+		{File: UPDATE_NAME},
+		{File: VERIFY_NAME},
+		{File: ICON_FILE},
+		{File: PUGS_ICON_FILE},
+		{File: UNINSTALL_ICON_FILE},
+	},
+}
 
 const SHORTCUT_DESCRIPTION = "Play Tribes: Ascend"
 
