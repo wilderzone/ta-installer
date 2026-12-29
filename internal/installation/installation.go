@@ -9,6 +9,7 @@ import (
 
 	"wilderzone.org/tai/internal/assets"
 	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/files"
 )
 
 // Locate finds the installation that this executable was installed into, confirmed by the
@@ -61,18 +62,9 @@ func ReadManifest(root string) (assets.Manifest, error) {
 // WriteManifest replaces the installation's manifest.
 func WriteManifest(root string, manifest assets.Manifest) error {
 	destination := filepath.Join(root, config.MANIFEST_NAME)
-	file, err := os.Create(destination)
+	err := files.WriteJSON(destination, manifest)
 	if err != nil {
-		return fmt.Errorf("create manifest %s: %w", destination, err)
+		return fmt.Errorf("write manifest %s: %w", destination, err)
 	}
-	defer file.Close()
-
-	encoder := json.NewEncoder(file)
-	encoder.SetIndent("", "\t")
-	err = encoder.Encode(manifest)
-	if err != nil {
-		return fmt.Errorf("encode manifest %s: %w", destination, err)
-	}
-
 	return nil
 }

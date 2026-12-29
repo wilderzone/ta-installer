@@ -191,9 +191,5 @@ func readConfigRecord(directory string) map[string]string {
 
 // writeConfigRecord replaces the record of the files copied into TAMods' config directory.
 func writeConfigRecord(directory string, record map[string]string) error {
-	contents, err := json.MarshalIndent(record, "", "\t")
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(filepath.Join(directory, CONFIG_RECORD_NAME), contents, os.FileMode(0644))
+	return files.WriteJSON(filepath.Join(directory, CONFIG_RECORD_NAME), record)
 }

@@ -11,6 +11,7 @@ import (
 
 	"wilderzone.org/tai/internal/assets"
 	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/files"
 	"wilderzone.org/tai/internal/format"
 	"wilderzone.org/tai/internal/installation"
 	"wilderzone.org/tai/internal/protocol"
@@ -63,14 +64,7 @@ func GenerateAssetFile(console *Console, arguments arguments) error {
 	// Create the JSON file.
 	parent := filepath.Dir(arguments.path)
 	path := filepath.Join(parent, arguments.name + ".json")
-	file, err := os.Create(path)
-	if err != nil {
-		return userErrorf(err, "Couldn't create the asset file at %s.", path)
-	}
-	defer file.Close()
-	encoder := json.NewEncoder(file)
-	encoder.SetIndent("", "\t")
-	err = encoder.Encode(asset)
+	err = files.WriteJSON(path, asset)
 	if err != nil {
 		return userErrorf(err, "Couldn't write the asset file at %s.", path)
 	}
@@ -127,14 +121,7 @@ func GenerateManifestFile(console *Console, arguments arguments) error {
 		return userErrorf(err, "The asset files in %s have a dependency problem: %s", arguments.path, err.Error())
 	}
 	path := filepath.Join(arguments.path, config.MANIFEST_NAME)
-	file, err := os.Create(path)
-	if err != nil {
-		return userErrorf(err, "Couldn't create the manifest file at %s.", path)
-	}
-	defer file.Close()
-	encoder := json.NewEncoder(file)
-	encoder.SetIndent("", "\t")
-	err = encoder.Encode(manifest)
+	err = installation.WriteManifest(arguments.path, manifest)
 	if err != nil {
 		return userErrorf(err, "Couldn't write the manifest file at %s.", path)
 	}

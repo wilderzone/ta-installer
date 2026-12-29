@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"io"
 	"os"
 	"path/filepath"
@@ -75,8 +76,26 @@ func Replace(source string, destination string, mode os.FileMode) error {
 	if err != nil {
 		return err
 	}
+	return replace(destination, func(temporary string) error {
+		return Copy(source, temporary, mode)
+	})
+}
+
+// WriteJSON replaces the file at destination with the JSON encoding of the value, in a single step like Replace.
+func WriteJSON(destination string, value any) error {
+	contents, err := json.MarshalIndent(value, "", "\t")
+	if err != nil {
+		return err
+	}
+	return replace(destination, func(temporary string) error {
+		return os.WriteFile(temporary, append(contents, '\n'), os.FileMode(0666))
+	})
+}
+
+// replace has a new version of the file at destination written beside it, then moves it into place.
+func replace(destination string, write func(temporary string) error) error {
 	temporary := destination + ".tai-new"
-	err = Copy(source, temporary, mode)
+	err := write(temporary)
 	if err == nil {
 		err = os.Rename(temporary, destination)
 	}
