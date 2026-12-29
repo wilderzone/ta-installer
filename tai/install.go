@@ -134,7 +134,7 @@ func Install(ctx context.Context, console *Console, arguments arguments) error {
 		err := createUninstallShortcut(arguments.path)
 		console.Detail("create uninstall shortcut", err)
 		// Add the uninstall utility to the Registry so the game can be uninstalled through Windows.
-		err = addUninstallerToRegistry(arguments.path, true)
+		err = addUninstallerToRegistry(arguments.path, manifest.Version, true)
 		console.Detail("add uninstaller to registry", err)
 		if err != nil {
 			console.Log(protocol.UTILITIES_FAILURE)
@@ -174,7 +174,7 @@ func Install(ctx context.Context, console *Console, arguments arguments) error {
 
 	// Recalculate the size of the installation.
 	if utilitiesErr == nil {
-		err := addUninstallerToRegistry(arguments.path, true)
+		err := addUninstallerToRegistry(arguments.path, manifest.Version, true)
 		console.Detail("add uninstaller to registry", err)
 	}
 

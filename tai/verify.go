@@ -60,7 +60,7 @@ func Verify(ctx context.Context, console *Console, arguments arguments) error {
 
 	// Also verify the packages that live outside the game manifest, whose checksums are
 	// fetched from the CDN: the installation utilities, and the Linux compatibility layer.
-	verifyUtilities(ctx, console, arguments)
+	verifyUtilities(ctx, console, arguments, manifest)
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -68,7 +68,7 @@ func Verify(ctx context.Context, console *Console, arguments arguments) error {
 	// Create shortcuts and update the uninstaller's Registry entry.
 	err = createUninstallShortcut(arguments.path)
 	console.Detail("create uninstall shortcut", err)
-	err = addUninstallerToRegistry(arguments.path, refreshInstallDate)
+	err = addUninstallerToRegistry(arguments.path, manifest.Version, refreshInstallDate)
 	console.Detail("add uninstaller to registry", err)
 	err = createShortcuts(console, arguments.path, arguments.shortcuts)
 	if err != nil {

@@ -128,7 +128,7 @@ func Uninstall(ctx context.Context, console *Console, arguments arguments) error
 	}
 
 	// The game is still installed, so keep the uninstaller's Registry entry up to date.
-	err = addUninstallerToRegistry(arguments.path, true)
+	err = addUninstallerToRegistry(arguments.path, installed.Version, true)
 	console.Detail("add uninstaller to registry", err)
 
 	if failed == len(toRemove) {

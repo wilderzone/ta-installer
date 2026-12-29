@@ -45,7 +45,7 @@ func installationUtilitiesAreMissing(arguments arguments) bool {
 // checksums published on the official CDN, and repairs them if the user agrees. It never
 // returns an error: the game files have already been verified by the time it runs, so a
 // missing network or a repair problem is reported and swallowed rather than failing verify.
-func verifyUtilities(ctx context.Context, console *Console, arguments arguments) {
+func verifyUtilities(ctx context.Context, console *Console, arguments arguments, manifest Manifest) {
 	// The checksums live on the CDN, not in this binary, so this needs the network. If it's
 	// unavailable, the game files have still been verified - don't fail over it.
 	util, err := getPublishedAsset(ctx, config.DEFAULT_REPO, config.UTILITIES_CHECKSUMS_SOURCE, config.INSTALLATION_UTILITIES)
@@ -71,7 +71,7 @@ func verifyUtilities(ctx context.Context, console *Console, arguments arguments)
 	if !proceed {
 		return
 	}
-	repairUtilities(ctx, console, arguments.path, damaged)
+	repairUtilities(ctx, console, arguments.path, damaged, manifest)
 }
 
 // repairUtilities re-downloads the utilities package and replaces the damaged files. A
@@ -79,7 +79,7 @@ func verifyUtilities(ctx context.Context, console *Console, arguments arguments)
 // overwritten in place, so those are handed to a batch script that replaces them once this
 // process exits. When TAI runs from elsewhere (such as the GUI's temp copy) nothing under
 // the Installer directory is locked and every file is replaced directly.
-func repairUtilities(ctx context.Context, console *Console, root string, damaged []FileResult) {
+func repairUtilities(ctx context.Context, console *Console, root string, damaged []FileResult, manifest Manifest) {
 	// Download a fresh package into a staging directory. Nothing there is locked, so it
 	// always unpacks cleanly to staging/Installer.
 	staging, err := os.MkdirTemp("", "tai-utilities-*")
@@ -117,7 +117,7 @@ func repairUtilities(ctx context.Context, console *Console, root string, damaged
 
 	if len(repaired) != 0 {
 		console.Log(protocol.UTILITIES_REPAIRED, strings.Join(repaired, ", "))
-		err := addUninstallerToRegistry(root, true)
+		err := addUninstallerToRegistry(root, manifest.Version, true)
 		console.Detail("add uninstaller to registry", err)
 	}
 

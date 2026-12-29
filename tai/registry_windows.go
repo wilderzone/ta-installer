@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"io/fs"
 	"path/filepath"
 	"time"
@@ -14,7 +15,7 @@ import (
 // This allows the game to be uninstalled by Windows (eg, via the Control Panel).
 // This function should be called whenever the game is updated/modified to keep the "InstallDate" accurate.
 // See: https://learn.microsoft.com/en-gb/windows/win32/msi/uninstall-registry-key
-func addUninstallerToRegistry(root string, refreshInstallDate bool) error {
+func addUninstallerToRegistry(root string, gameVersion uint32, refreshInstallDate bool) error {
 	rootKey := registry.CURRENT_USER
 
 	key, _, err := registry.CreateKey(rootKey, config.UNINSTALLER_REGISTRY_PATH, registry.ALL_ACCESS)
@@ -32,7 +33,7 @@ func addUninstallerToRegistry(root string, refreshInstallDate bool) error {
 	values := map[string]string{
 		"DisplayIcon":          bundledIcon(root, config.ICON_FILE, executable),
 		"DisplayName":          config.PRODUCT_NAME,
-		"DisplayVersion":       config.VERSION,
+		"DisplayVersion":       fmt.Sprintf("%s.%d", config.VERSION, gameVersion),
 		"HelpLink":             config.UNINSTALLER_HELP_LINK,
 		"InstallLocation":      root,
 		"Publisher":            config.UNINSTALLER_PUBLISHER,
@@ -41,11 +42,13 @@ func addUninstallerToRegistry(root string, refreshInstallDate bool) error {
 		"URLInfoAbout":         config.UNINSTALLER_ABOUT_LINK,
 		"URLUpdateInfo":        config.UNINSTALLER_UPDATES_LINK,
 	}
+
 	// The install date should be updated whenever the game installation
 	// is updated/modified, not just when initially installed.
 	if refreshInstallDate {
 		values["InstallDate"] = time.Now().Format("20060102")
 	}
+
 	for name, value := range values {
 		err := key.SetStringValue(name, value)
 		if err != nil {

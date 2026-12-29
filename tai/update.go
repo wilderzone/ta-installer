@@ -76,6 +76,11 @@ func Update(ctx context.Context, console *Console, arguments arguments) error {
 	if err != nil {
 		return userErrorf(err, "Couldn't save the updated manifest to %s.", arguments.path)
 	}
+
+	// Update the uninstaller's Registry entry.
+	err = addUninstallerToRegistry(arguments.path, remoteManifest.Version, true)
+	console.Detail("add uninstaller to registry", err)
+
 	if len(patch) == 0 {
 		console.Log(protocol.UPDATE_SUCCESS)
 		return nil
@@ -92,9 +97,6 @@ func Update(ctx context.Context, console *Console, arguments arguments) error {
 	} else if len(failed) != 0 {
 		console.Log(protocol.UPDATE_PARTIAL)
 	} else {
-		// Update the uninstaller's Registry entry.
-		err := addUninstallerToRegistry(arguments.path, true)
-		console.Detail("add uninstaller to registry", err)
 		console.Log(protocol.UPDATE_SUCCESS)
 	}
 	return nil
