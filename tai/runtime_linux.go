@@ -62,13 +62,13 @@ func downloadRuntime(ctx context.Context, console *Console, root string) error {
 }
 
 // verifyRuntime checks the installed runtime against the checksums published on the official
-// CDN, and replaces it if the user agrees. Like verifyUtilities it never returns an error:
-// the game files have already been verified by the time it runs, so a missing network is
-// reported and swallowed rather than failing the whole command.
-func verifyRuntime(ctx context.Context, console *Console, arguments arguments) {
+// CDN, and replaces it if the user agrees. Like verifyUtilities, it only returns an error if
+// the repair was declined: the game files have already been verified by the time it runs, so
+// a missing network is reported and swallowed rather than failing the whole command.
+func verifyRuntime(ctx context.Context, console *Console, arguments arguments) error {
 	if runtimeIsMissing(arguments.path) {
 		console.Log(protocol.RUNTIME_MISSING)
-		return
+		return nil
 	}
 
 	asset, err := getPublishedAsset(ctx, config.DEFAULT_REPO, config.RUNTIME_CHECKSUMS_SOURCE, config.COMPATIBILITY_RUNTIME)
@@ -77,22 +77,22 @@ func verifyRuntime(ctx context.Context, console *Console, arguments arguments) {
 		if ctx.Err() == nil {
 			console.Log(protocol.RUNTIME_CHECK_SKIPPED, err.Error())
 		}
-		return
+		return nil
 	}
 
 	damaged := assets.VerifyAsset(ctx, arguments.path, asset)
 	if ctx.Err() != nil {
-		return
+		return nil
 	}
 	if len(damaged) == 0 {
 		console.Log(protocol.RUNTIME_VERIFIED)
-		return
+		return nil
 	}
 	console.Log(protocol.RUNTIME_DAMAGED, assets.Describe(damaged))
 
 	proceed := arguments.yes || console.Prompt(protocol.PROMPT_PROCEED)
 	if !proceed {
-		return
+		return userErrorf(nil, "The compatibility layer wasn't repaired. Run `verify` again to repair it.")
 	}
 
 	// The runtime is replaced wholesale rather than file by file. It's a tree of symlinks
@@ -101,14 +101,15 @@ func verifyRuntime(ctx context.Context, console *Console, arguments arguments) {
 	err = os.RemoveAll(runtimeDirectory(arguments.path))
 	if err != nil {
 		console.Detail("remove the old compatibility layer", err)
-		return
+		return nil
 	}
 	err = downloadRuntime(ctx, console, arguments.path)
 	if err != nil {
 		console.Detail("replace the compatibility layer", err)
-		return
+		return nil
 	}
 	console.Log(protocol.RUNTIME_REPAIRED)
+	return nil
 }
 
 // ensureRuntime has the compatibility layer prepared, by asking the play utility to do it.

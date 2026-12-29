@@ -140,6 +140,20 @@ func TestVerifyRepairsWhatIsDamaged(t *testing.T) {
 	}
 }
 
+func TestVerifyDoesntPassWhenARepairIsDeclined(t *testing.T) {
+	s := newSandbox(t)
+	s.repo.publish(1, CORE)
+	s.tai("install", "-y").expect(0, "INSTALL_SUCCESS")
+
+	for _, file := range append([]string{CORE.file()}, PACKAGED_FILES...) {
+		s.write(file, "damaged")
+		// Without -y, it asks first.
+		s.tai("verify").expect(1, "ERROR")
+		s.expectFile(file, "damaged")
+		s.tai("verify", "-y").expect(0, "INSTALL_VERIFIED")
+	}
+}
+
 func TestUninstall(t *testing.T) {
 	s := newSandbox(t)
 	s.repo.publish(1, CORE)

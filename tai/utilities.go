@@ -41,11 +41,11 @@ func installationUtilitiesAreMissing(arguments arguments) bool {
 	return false
 }
 
-// verifyUtilities checks the installed utilities (tai-cli.exe and friends) against the
-// checksums published on the official CDN, and repairs them if the user agrees. It never
-// returns an error: the game files have already been verified by the time it runs, so a
+// verifyUtilities checks the installed utilities (tai-cli.exe and friends) against the checksums
+// published on the official CDN, and repairs them if the user agrees. It only returns an error if
+// the repair was declined: the game files have already been verified by the time it runs, so a
 // missing network or a repair problem is reported and swallowed rather than failing verify.
-func verifyUtilities(ctx context.Context, console *Console, arguments arguments, manifest Manifest) {
+func verifyUtilities(ctx context.Context, console *Console, arguments arguments, manifest Manifest) error {
 	// The checksums live on the CDN, not in this binary, so this needs the network. If it's
 	// unavailable, the game files have still been verified - don't fail over it.
 	util, err := getPublishedAsset(ctx, config.DEFAULT_REPO, config.UTILITIES_CHECKSUMS_SOURCE, config.INSTALLATION_UTILITIES)
@@ -54,24 +54,25 @@ func verifyUtilities(ctx context.Context, console *Console, arguments arguments,
 		if ctx.Err() == nil {
 			console.Log(protocol.UTILITIES_CHECK_SKIPPED, err.Error())
 		}
-		return
+		return nil
 	}
 
 	damaged := assets.VerifyAsset(ctx, arguments.path, util)
 	if ctx.Err() != nil {
-		return
+		return nil
 	}
 	if len(damaged) == 0 {
 		console.Log(protocol.UTILITIES_VERIFIED)
-		return
+		return nil
 	}
 	console.Log(protocol.UTILITIES_DAMAGED, assets.Describe(damaged))
 
 	proceed := arguments.yes || console.Prompt(protocol.PROMPT_PROCEED)
 	if !proceed {
-		return
+		return userErrorf(nil, "The installation utilities weren't repaired. Run `verify` again to repair them.")
 	}
 	repairUtilities(ctx, console, arguments.path, damaged, manifest)
+	return nil
 }
 
 // repairUtilities re-downloads the utilities package and replaces the damaged files. A

@@ -44,23 +44,25 @@ func Verify(ctx context.Context, console *Console, arguments arguments) error {
 		}
 
 		proceed := arguments.yes || console.Prompt(protocol.PROMPT_PROCEED)
-		if proceed {
-			console.Log(protocol.REDOWNLOADING)
-			failed := downloadAssets(ctx, console, arguments, damaged, "Downloaded")
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			if len(failed) != 0 {
-				return userErrorf(nil, "Some assets couldn't be re-downloaded. Run `verify` again to retry.")
-			} else {
-				refreshInstallDate = true
-			}
+		if !proceed {
+			return userErrorf(nil, "The damaged assets weren't repaired. Run `verify` again to repair them.")
+		}
+		console.Log(protocol.REDOWNLOADING)
+		failed := downloadAssets(ctx, console, arguments, damaged, "Downloaded")
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if len(failed) != 0 {
+			return userErrorf(nil, "Some assets couldn't be re-downloaded. Run `verify` again to retry.")
 		}
 	}
 
 	// Also verify the packages that live outside the game manifest, whose checksums are
 	// fetched from the CDN: the installation utilities, and the Linux compatibility layer.
-	verifyUtilities(ctx, console, arguments, manifest)
+	err = verifyUtilities(ctx, console, arguments, manifest)
+	if err != nil {
+		return err
+	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -78,7 +80,10 @@ func Verify(ctx context.Context, console *Console, arguments arguments) error {
 
 	preflight(console)
 
-	verifyRuntime(ctx, console, arguments)
+	err = verifyRuntime(ctx, console, arguments)
+	if err != nil {
+		return err
+	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}

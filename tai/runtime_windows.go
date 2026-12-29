@@ -14,4 +14,6 @@ func preflight(console *Console) bool {
 }
 
 // verifyRuntime checks the compatibility layer against its published checksums.
-func verifyRuntime(ctx context.Context, console *Console, arguments arguments) {}
+func verifyRuntime(ctx context.Context, console *Console, arguments arguments) error {
+	return nil
+}
