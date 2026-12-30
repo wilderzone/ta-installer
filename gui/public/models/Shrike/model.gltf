@@ -1,4 +1,6 @@
 {
+  "extensionsUsed": ["EXT_texture_webp"],
+  "extensionsRequired": ["EXT_texture_webp"],
   "asset" : {
     "generator" : "UE Viewer (umodel) build 1575",
     "version" : "2.0"
@@ -183,27 +185,27 @@
   ],
   "textures": [
     {
-      "source": 0
+      "extensions": { "EXT_texture_webp": { "source": 0 } }
     },
     {
-      "source": 1
+      "extensions": { "EXT_texture_webp": { "source": 1 } }
     },
     {
-      "source": 2
+      "extensions": { "EXT_texture_webp": { "source": 2 } }
     }
   ],
   "images": [
     {
       "name": "diffuse",
-      "uri": "./diffuse.png"
+      "uri": "./diffuse.webp"
     },
     {
       "name": "normal",
-      "uri": "./normal.png"
+      "uri": "./normal.webp"
     },
     {
       "name": "specular",
-      "uri": "./specular.png"
+      "uri": "./specular.webp"
     }
   ],
   "meshes" : [
