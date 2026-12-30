@@ -59,23 +59,19 @@ export class Model {
 	public readonly scale: number;
 	public readonly rotation: Vector3;
 	public readonly position: Vector3;
-	/** Whether the alpha channel of the specular texture holds a gloss map. */
-	public readonly hasGloss: boolean;
 
 	constructor(
 		internalName: string,
 		root: string,
 		scale: number,
 		rotation: Vector3,
-		position: Vector3,
-		hasGloss: boolean
+		position: Vector3
 	) {
 		this.internalName = internalName;
 		this.root = root || 'Root';
 		this.scale = scale || 1;
 		this.rotation = rotation || new Vector3(0, 0, 0);
 		this.position = position || new Vector3(0, 0, 0);
-		this.hasGloss = hasGloss || false;
 	}
 
 	public get directory(): URL {
@@ -90,18 +86,13 @@ export class Model {
 		return new URL(`/models/${this.internalName}/${this.file}`, window.location.origin);
 	}
 
-	public get specular(): URL {
-		return new URL(`/models/${this.internalName}/specular.webp`, window.location.origin);
-	}
-
 	public static fromJSON(data: any): Model {
 		return new Model(
 			data.internalName,
 			data.root,
 			data.scale,
 			data.rotation && new Vector3(data.rotation.x, data.rotation.y, data.rotation.z),
-			data.position && new Vector3(data.position.x, data.position.y, data.position.z),
-			data.hasGloss
+			data.position && new Vector3(data.position.x, data.position.y, data.position.z)
 		);
 	}
 }

@@ -126,9 +126,6 @@
     },
     {
       "extensions": { "EXT_texture_webp": { "source": 1 } }
-    },
-    {
-      "extensions": { "EXT_texture_webp": { "source": 2 } }
     }
   ],
   "images": [
@@ -139,10 +136,6 @@
     {
       "name": "normal",
       "uri": "./normal.webp"
-    },
-    {
-      "name": "specular",
-      "uri": "./specular.webp"
     }
   ],
   "meshes" : [

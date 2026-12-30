@@ -10,8 +10,6 @@ import { createMist } from './mist';
 
 const meshFilter = /(?:SKL_VEH_GravCycle|SKL_VEH_Shrike|SKL_VEH_Beowulf_primitive0|SKL_VEH_Beowulf_primitive1)/;
 const materialFilter = /(?:MAT_VEH_GravCycle|MAT_Shrike|MAT_Beowulf|MIC_Chaingun_1P)/;
-/** Materials which the model's specular texture applies to. */
-const specularFilter = /(?:MAT_VEH_GravCycle|MAT_Shrike|MAT_Beowulf)/;
 
 export function homeScene(canvas: HTMLCanvasElement): () => void {
 	const base = new BaseScene(canvas);
@@ -70,8 +68,6 @@ export function homeScene(canvas: HTMLCanvasElement): () => void {
 			shadowRenderList?.push(mesh);
 		}
 
-		// glTF textures aren't flipped vertically, so this one mustn't be either.
-		const specularTexture = new Texture(model.specular.href, base.scene, { invertY: false });
 		const materials = getMaterials(glbModel, materialFilter);
 		for (const material of materials) {
 			if (material instanceof PBRMaterial) {
@@ -81,20 +77,9 @@ export function homeScene(canvas: HTMLCanvasElement): () => void {
 				material.clearCoat.isEnabled = true;
 				material.clearCoat.intensity = 0.3;
 				material.clearCoat.roughness = 0.1;
-				if (specularFilter.test(material.name)) {
-					// Clearing these switches the material to its specular/glossiness mode.
-					material.metallic = null;
-					material.roughness = null;
-					material.reflectivityColor = new Color3(1, 1, 1);
-					material.reflectivityTexture = specularTexture;
-					material.useMicroSurfaceFromReflectivityMapAlpha = model.hasGloss;
-					material.microSurface = model.hasGloss ? 1 : 0.5;
-				} else {
-					// Iridescence tints areas with a dark specular color purple, so it's only used without one.
-					material.iridescence.isEnabled = true;
-					material.iridescence.intensity = 0.25;
-					material.iridescence.indexOfRefraction = 1.6;
-				}
+				material.iridescence.isEnabled = true;
+				material.iridescence.intensity = 0.25;
+				material.iridescence.indexOfRefraction = 1.6;
 			}
 		}
 

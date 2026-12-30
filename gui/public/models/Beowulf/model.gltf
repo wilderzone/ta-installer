@@ -626,12 +626,12 @@
     {
       "name" : "MIC_Chaingun_1P",
       "normalTexture": {
-        "index": 4,
+        "index": 3,
         "texCoord": 0
       },
       "pbrMetallicRoughness" : {
         "baseColorTexture": {
-          "index": 3,
+          "index": 2,
           "texCoord": 0
         },
         "baseColorFactor" : [ 0.3, 0.3, 0.3, 1.0 ],
@@ -652,9 +652,6 @@
     },
     {
       "extensions": { "EXT_texture_webp": { "source": 3 } }
-    },
-    {
-      "extensions": { "EXT_texture_webp": { "source": 4 } }
     }
   ],
   "images": [
@@ -665,10 +662,6 @@
     {
       "name": "normal",
       "uri": "./normal.webp"
-    },
-    {
-      "name": "specular",
-      "uri": "./specular.webp"
     },
     {
       "name": "diffuse-chain",
