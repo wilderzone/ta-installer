@@ -54,7 +54,11 @@ func Install(ctx context.Context, console *Console, arguments arguments) error {
 		return userErrorf(err, "Couldn't save the manifest to %s.", arguments.path)
 	}
 
-	hasUtilities := setUpUtilities(ctx, console, arguments, plan.Manifest)
+	// The utilities come first, so that a failure here doesn't waste the much larger download.
+	err = setUpUtilities(ctx, console, arguments, plan.Manifest)
+	if err != nil {
+		return err
+	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -91,10 +95,8 @@ func Install(ctx context.Context, console *Console, arguments arguments) error {
 	}
 
 	// Recalculate the size of the installation.
-	if hasUtilities {
-		err := addUninstallerToRegistry(arguments.path, plan.Manifest.Version, true)
-		console.Detail("add uninstaller to registry", err)
-	}
+	err = addUninstallerToRegistry(arguments.path, plan.Manifest.Version, true)
+	console.Detail("add uninstaller to registry", err)
 
 	reportOutcome(console, len(failed), len(plan.Download), protocol.INSTALL_SUCCESS, protocol.INSTALL_PARTIAL, protocol.INSTALL_FAILURE)
 	return nil

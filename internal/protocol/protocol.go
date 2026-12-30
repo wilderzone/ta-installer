@@ -94,7 +94,7 @@ var (
 	UPDATE_SUCCESS            = Line{Type: "UPDATE_SUCCESS", Message: "Updated."}
 	UTILITIES_CHECK_SKIPPED   = Line{Type: "UTILITIES_CHECK_SKIPPED", Message: "Couldn't check the installation utilities:"}
 	UTILITIES_DAMAGED         = Line{Type: "UTILITIES_DAMAGED", Message: "Installation utilities are damaged:"}
-	UTILITIES_FAILURE         = Line{Type: "UTILITIES_FAILURE", Message: "Couldn't setup the installation utilities package. " + config.UTILITIES_FAILURE_HINT}
+	UTILITIES_FAILURE         = Line{Type: "UTILITIES_FAILURE", Message: "Couldn't register the uninstaller. " + config.UTILITIES_FAILURE_HINT}
 	UTILITIES_REPAIR_DEFERRED = Line{Type: "UTILITIES_REPAIR_DEFERRED", Message: "The following utilities are in use and will be replaced after this window is closed:"}
 	UTILITIES_REPAIRED        = Line{Type: "UTILITIES_REPAIRED", Message: "Repaired installation utilities:"}
 	UTILITIES_SUCCESS         = Line{Type: "UTILITIES_SUCCESS", Message: "Downloaded installation utilities."}
