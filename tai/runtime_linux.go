@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"wilderzone.org/tai/internal/assets"
 	"wilderzone.org/tai/internal/config"
 	"wilderzone.org/tai/internal/protocol"
 )
@@ -20,18 +19,6 @@ func runtimeDirectory(root string) string {
 	return filepath.Join(root, config.RUNTIME_DIRECTORY)
 }
 
-// runtimeIsMissing reports whether the compatibility runtime is absent. It mirrors
-// installationUtilitiesAreMissing: cheap, and only ever used to decide whether to fetch it,
-// never to declare an installation broken.
-func runtimeIsMissing(root string) bool {
-	for _, file := range config.COMPATIBILITY_RUNTIME.Files {
-		if !fileExists(filepath.Join(root, config.COMPATIBILITY_RUNTIME.Destination, file.File)) {
-			return true
-		}
-	}
-	return false
-}
-
 // downloadRuntime fetches the compatibility runtime, unless it's already installed. It
 // mirrors downloadInstallationUtilities: always from DEFAULT_REPO, never from --repo, because
 // the runtime is TAI's own infrastructure rather than something a game repository provides.
@@ -39,7 +26,7 @@ func runtimeIsMissing(root string) bool {
 // Unlike the utilities, it's measured, because half a gigabyte behind a bare spinner looks like
 // a hang.
 func downloadRuntime(ctx context.Context, console *Console, root string) error {
-	if !runtimeIsMissing(root) {
+	if !packageIsMissing(root, config.COMPATIBILITY_RUNTIME) {
 		return nil
 	}
 
@@ -65,31 +52,15 @@ func downloadRuntime(ctx context.Context, console *Console, root string) error {
 // CDN, and replaces it if it's missing or damaged and the user agrees. The game can't start
 // without it, so it's an error if it isn't replaced. Being unable to check it isn't an error.
 func verifyRuntime(ctx context.Context, console *Console, arguments arguments) error {
-	if runtimeIsMissing(arguments.path) {
+	if packageIsMissing(arguments.path, config.COMPATIBILITY_RUNTIME) {
 		console.Log(protocol.RUNTIME_MISSING)
 	} else {
-		asset, err := getPublishedAsset(ctx, config.DEFAULT_REPO, config.RUNTIME_CHECKSUMS_SOURCE, config.COMPATIBILITY_RUNTIME)
-		if err != nil {
-			// A cancelled run reports the interruption itself; this wasn't skipped.
-			if ctx.Err() == nil {
-				console.Log(protocol.RUNTIME_CHECK_SKIPPED, err.Error())
-			}
-			return nil
-		}
-
-		damaged := assets.VerifyAsset(ctx, arguments.path, asset)
-		if ctx.Err() != nil {
-			return nil
-		}
+		damaged := checkPackage(ctx, console, arguments.path, config.COMPATIBILITY_RUNTIME, config.RUNTIME_CHECKSUMS_SOURCE, protocol.RUNTIME_CHECK_SKIPPED, protocol.RUNTIME_VERIFIED, protocol.RUNTIME_DAMAGED)
 		if len(damaged) == 0 {
-			console.Log(protocol.RUNTIME_VERIFIED)
 			return nil
 		}
-		console.Log(protocol.RUNTIME_DAMAGED, assets.Describe(damaged))
 	}
-
-	proceed := arguments.yes || console.Prompt(protocol.PROMPT_PROCEED)
-	if !proceed {
+	if !confirm(console, arguments) {
 		return userErrorf(nil, "The compatibility layer wasn't repaired. Run `verify` again to repair it.")
 	}
 

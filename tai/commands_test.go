@@ -68,6 +68,19 @@ func TestInstallThatPartlyFailsCanBeRepaired(t *testing.T) {
 	s.expectAssets(CORE, RAINDANCE)
 }
 
+func TestInstallNeedsTheUtilities(t *testing.T) {
+	s := newSandbox(t)
+	s.repo.publish(1, CORE)
+	s.cdn.host(config.INSTALLATION_UTILITIES.Source, []byte("nonsense"))
+	s.tai("install", "-y").expect(1, "ERROR")
+	// It stops before it downloads the game, which is much larger.
+	s.expectMissing(CORE.Name)
+
+	s.cdn.publishUtilities(SCRIPT)
+	s.tai("install", "-y").expect(0, "INSTALL_SUCCESS")
+	s.expectAssets(CORE)
+}
+
 func TestInstallCanBeInterruptedAndResumed(t *testing.T) {
 	s := newSandbox(t)
 	s.repo.publish(1, CORE)
@@ -164,6 +177,23 @@ func TestVerifyDoesntPassWhenTheUtilitiesCantBeRepaired(t *testing.T) {
 	s.tai("verify", "-y").expect(1, "UTILITIES_DAMAGED", "ERROR")
 }
 
+func TestVerifyDoesntPassWithoutTheUtilities(t *testing.T) {
+	s := newSandbox(t)
+	s.repo.publish(1, CORE)
+	s.tai("install", "-y").expect(0, "INSTALL_SUCCESS")
+	s.cdn.host(config.UTILITIES_CHECKSUMS_SOURCE, []byte("nonsense"))
+
+	// Being unable to check them is only a problem if they're missing.
+	s.tai("verify", "-y").expect(0, "UTILITIES_CHECK_SKIPPED", "INSTALL_VERIFIED")
+	if err := os.RemoveAll(s.path(config.INSTALLATION_UTILITIES_DIRECTORY)); err != nil {
+		t.Fatalf("remove the utilities: %v", err)
+	}
+	s.tai("verify", "-y").expect(1, "UTILITIES_CHECK_SKIPPED", "ERROR")
+
+	s.cdn.publishUtilities(SCRIPT)
+	s.tai("verify", "-y").expect(0, "UTILITIES_REPAIRED", "INSTALL_VERIFIED")
+}
+
 func TestUninstall(t *testing.T) {
 	s := newSandbox(t)
 	s.repo.publish(1, CORE)
@@ -247,6 +277,13 @@ func TestCheck(t *testing.T) {
 	s.tai("check").expect(0, "FREE_SPACE", "INSTALL_FOUND")
 	s.write("manifest.json", "nonsense")
 	s.tai("check").expect(1, "FREE_SPACE", "MANIFEST_UNREADABLE")
+}
+
+func TestCheckRepo(t *testing.T) {
+	s := newSandbox(t)
+	s.tai("check-repo").expect(0, "REPO_NOT_FOUND")
+	s.repo.publish(1, CORE)
+	s.tai("check-repo").expect(0, "REPO_FOUND")
 }
 
 func TestListFiltersTheManifest(t *testing.T) {

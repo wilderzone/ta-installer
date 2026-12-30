@@ -7,14 +7,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	"wilderzone.org/tai/internal/assets"
 	"wilderzone.org/tai/internal/config"
 	"wilderzone.org/tai/internal/protocol"
 )
 
 func downloadInstallationUtilities(ctx context.Context, console *Console, arguments arguments) error {
 	// Check if the installation utilities already exist.
-	if !installationUtilitiesAreMissing(arguments) {
+	if !packageIsMissing(arguments.path, config.INSTALLATION_UTILITIES) {
 		return nil
 	}
 
@@ -30,51 +29,44 @@ func downloadInstallationUtilities(ctx context.Context, console *Console, argume
 	return nil
 }
 
-func installationUtilitiesAreMissing(arguments arguments) bool {
-	for _, file := range config.INSTALLATION_UTILITIES.Files {
-		path := filepath.Join(arguments.path, config.INSTALLATION_UTILITIES_DIRECTORY, file.File)
-		exists := fileExists(path)
-		if !exists {
-			return true
-		}
+// setUpUtilities downloads the installation utilities and registers the uninstaller.
+func setUpUtilities(ctx context.Context, console *Console, arguments arguments, manifest Manifest) error {
+	err := downloadInstallationUtilities(ctx, console, arguments)
+	if err != nil {
+		return userErrorf(err, "Couldn't download the installation utilities, which are needed to run the game. Check your internet connection, then try again.")
 	}
 
-	return false
+	// Create a shortcut in the root directory for convenience.
+	err = createUninstallShortcut(arguments.path)
+	console.Detail("create uninstall shortcut", err)
+	// Add the uninstall utility to the Registry so the game can be uninstalled through Windows.
+	err = addUninstallerToRegistry(arguments.path, manifest.Version, true)
+	console.Detail("add uninstaller to registry", err)
+	if err != nil {
+		console.Log(protocol.UTILITIES_FAILURE)
+	}
+	return nil
 }
 
 // verifyUtilities checks the installed utilities (tai-cli.exe and friends) against the checksums
-// published on the official CDN, and repairs them if the user agrees. It only returns an error if
-// they're left damaged: the game files have already been verified by the time it runs, so a
-// missing network is reported and swallowed rather than failing verify.
+// published on the official CDN, and repairs them if the user agrees. It returns an error if they're
+// left damaged or missing. Without a network they can't be checked, but as long as they're all
+// there, that's reported and swallowed rather than failing verify.
 func verifyUtilities(ctx context.Context, console *Console, arguments arguments, manifest Manifest) error {
-	// The checksums live on the CDN, not in this binary, so this needs the network. If it's
-	// unavailable, the game files have still been verified - don't fail over it.
-	util, err := getPublishedAsset(ctx, config.DEFAULT_REPO, config.UTILITIES_CHECKSUMS_SOURCE, config.INSTALLATION_UTILITIES)
-	if err != nil {
-		// A cancelled run reports the interruption itself; this wasn't skipped.
-		if ctx.Err() == nil {
-			console.Log(protocol.UTILITIES_CHECK_SKIPPED, err.Error())
+	damaged := checkPackage(ctx, console, arguments.path, config.INSTALLATION_UTILITIES, config.UTILITIES_CHECKSUMS_SOURCE, protocol.UTILITIES_CHECK_SKIPPED, protocol.UTILITIES_VERIFIED, protocol.UTILITIES_DAMAGED)
+	if len(damaged) != 0 {
+		if !confirm(console, arguments) {
+			return userErrorf(nil, "The installation utilities weren't repaired. Run `verify` again to repair them.")
 		}
-		return nil
+		err := repairUtilities(ctx, console, arguments.path, damaged, manifest)
+		if err != nil {
+			return userErrorf(err, "The installation utilities couldn't be repaired. Run `verify` again to retry.")
+		}
 	}
 
-	damaged := assets.VerifyAsset(ctx, arguments.path, util)
-	if ctx.Err() != nil {
-		return nil
-	}
-	if len(damaged) == 0 {
-		console.Log(protocol.UTILITIES_VERIFIED)
-		return nil
-	}
-	console.Log(protocol.UTILITIES_DAMAGED, assets.Describe(damaged))
-
-	proceed := arguments.yes || console.Prompt(protocol.PROMPT_PROCEED)
-	if !proceed {
-		return userErrorf(nil, "The installation utilities weren't repaired. Run `verify` again to repair them.")
-	}
-	err = repairUtilities(ctx, console, arguments.path, damaged, manifest)
-	if err != nil {
-		return userErrorf(err, "The installation utilities couldn't be repaired. Run `verify` again to retry.")
+	// A cancelled run reports the interruption itself; there may be nothing wrong with them.
+	if ctx.Err() == nil && packageIsMissing(arguments.path, config.INSTALLATION_UTILITIES) {
+		return userErrorf(nil, "Some of the installation utilities are missing, and couldn't be restored. Check your internet connection, then run `verify` again.")
 	}
 	return nil
 }
