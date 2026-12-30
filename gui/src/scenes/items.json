@@ -14,7 +14,8 @@
 			"root": "Root",
 			"scale": 0.39,
 			"rotation": { "x": 0, "y": 2.3, "z": 0 },
-			"position": { "x": -0.1, "y": -0.46, "z": 0 }
+			"position": { "x": -0.1, "y": -0.46, "z": 0 },
+			"hasGloss": false
 		}
 	},
 	{
@@ -32,7 +33,8 @@
 			"root": "Root",
 			"scale": 0.16,
 			"rotation": { "x": 0, "y": 2.3, "z": 0 },
-			"position": { "x": -0.1, "y": -0.53, "z": 0 }
+			"position": { "x": -0.1, "y": -0.53, "z": 0 },
+			"hasGloss": true
 		}
 	},
 	{
@@ -50,7 +52,8 @@
 			"root": "Root",
 			"scale": 0.18,
 			"rotation": { "x": 0, "y": 2.3, "z": 0 },
-			"position": { "x": -0.1, "y": -0.8, "z": 0 }
+			"position": { "x": -0.1, "y": -0.8, "z": 0 },
+			"hasGloss": true
 		}
 	}
 ]
