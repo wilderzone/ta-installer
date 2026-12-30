@@ -47,7 +47,7 @@ func getManifest(ctx context.Context, console *Console, repo string) (Manifest, 
 }
 
 // Handle the "asset" command.
-func GenerateAssetFile(console *Console, arguments arguments) error {
+func GenerateAssetFile(ctx context.Context, console *Console, arguments arguments) error {
 	// Create the asset.
 	asset, err := assets.CreateAsset(arguments.path, arguments.name)
 	if err != nil {
@@ -110,7 +110,7 @@ func compressAsset(path string, name string) (string, uint64, error) {
 }
 
 // Handle the "manifest" command.
-func GenerateManifestFile(console *Console, arguments arguments) error {
+func GenerateManifestFile(ctx context.Context, console *Console, arguments arguments) error {
 	manifest, err := assets.CreateManifest(arguments.path, config.MANIFEST_NAME)
 	if err != nil {
 		return userErrorf(err, "Couldn't read the asset files in %s to build the manifest.", arguments.path)

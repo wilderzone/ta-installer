@@ -10,7 +10,7 @@ import (
 )
 
 // Handle the "check" command.
-func Check(console *Console, arguments arguments) error {
+func Check(ctx context.Context, console *Console, arguments arguments) error {
 	// Report the free space as well, so an interface choosing where to install can warn
 	// about a lack of it before anything starts.
 	reportFreeSpace(console, arguments.path)

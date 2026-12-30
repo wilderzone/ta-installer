@@ -249,6 +249,13 @@ func TestCheck(t *testing.T) {
 	s.tai("check").expect(1, "FREE_SPACE", "MANIFEST_UNREADABLE")
 }
 
+func TestCheckRepo(t *testing.T) {
+	s := newSandbox(t)
+	s.tai("check-repo").expect(0, "REPO_NOT_FOUND")
+	s.repo.publish(1, CORE)
+	s.tai("check-repo").expect(0, "REPO_FOUND")
+}
+
 func TestListFiltersTheManifest(t *testing.T) {
 	s := newSandbox(t)
 	s.repo.publish(1, CORE, RAINDANCE)

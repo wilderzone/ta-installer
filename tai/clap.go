@@ -15,56 +15,7 @@ import (
 	"wilderzone.org/tai/internal/config"
 )
 
-var methods = [...]string{
-	"asset",
-	"manifest",
-	"list",
-	"check",
-	"check-repo",
-	"check-updates",
-	"install",
-	"verify",
-	"version",
-	"update",
-	"uninstall",
-}
-
-// commandSpec describes which arguments a subcommand requires.
-type commandSpec struct {
-	needsPath  bool // Requires a valid absolute installation path.
-	needsRepo  bool // Requires a valid repository URL (defaulted when empty).
-	needsName  bool // Requires a valid asset name.
-	pathOrRepo bool // Requires either a path or a repo (overrides the flags above).
-}
-
-var commands = map[string]commandSpec{
-	"asset":         {needsPath: true, needsName: true},
-	"manifest":      {needsPath: true},
-	"list":          {pathOrRepo: true},
-	"check":         {needsPath: true},
-	"check-repo":    {needsRepo: true},
-	"check-updates": {needsPath: true, needsRepo: true},
-	"install":       {needsPath: true, needsRepo: true},
-	"verify":        {needsPath: true, needsRepo: true},
-	"version":       {},
-	"update":        {needsPath: true, needsRepo: true},
-	"uninstall":     {needsPath: true},
-}
-
-// Guard against `methods` and `commands` drifting out of sync.
-func init() {
-	if len(methods) != len(commands) {
-		panic("methods and commands are out of sync")
-	}
-	for _, method := range methods {
-		if _, ok := commands[method]; !ok {
-			panic("missing command spec for subcommand: " + method)
-		}
-	}
-}
-
 type arguments struct {
-	method         string
 	path           string
 	repo           string
 	name           string
@@ -89,8 +40,12 @@ type arguments struct {
 
 // Write a usage summary to the given writer.
 func usage(w io.Writer) {
+	names := []string{}
+	for _, subcommand := range SUBCOMMANDS {
+		names = append(names, subcommand.name)
+	}
 	fmt.Fprint(w, "\nUsage: tai <subcommand> [options] [flags]\n\n")
-	fmt.Fprintf(w, "Subcommands:\n  %s\n", strings.Join(methods[:], ", "))
+	fmt.Fprintf(w, "Subcommands:\n  %s\n", strings.Join(names, ", "))
 	fmt.Fprint(w, "\nOptions:\n")
 	fmt.Fprint(w, "  --path=<path>            The installation directory.\n")
 	fmt.Fprint(w, "  --repo=<url>             The repository URL to download from.\n")
@@ -124,20 +79,22 @@ func parseList(value string) []string {
 	})
 }
 
-func getArguments() (arguments, error) {
-	args := arguments{}
-
+// getArguments parses the command line into a subcommand and its arguments.
+func getArguments() (action subcommand, args arguments, err error) {
 	// The subcommand must be the first argument.
 	if len(os.Args) < 2 {
-		return args, errors.New("No subcommand provided.")
+		return action, args, errors.New("No subcommand provided.")
 	}
-	args.method = os.Args[1]
-	if !slices.Contains(methods[:], args.method) {
-		return args, fmt.Errorf("Unknown subcommand %q.", args.method)
+	index := slices.IndexFunc(SUBCOMMANDS, func(subcommand subcommand) bool {
+		return subcommand.name == os.Args[1]
+	})
+	if index == -1 {
+		return action, args, fmt.Errorf("Unknown subcommand %q.", os.Args[1])
 	}
+	action = SUBCOMMANDS[index]
 
 	// Parse the remaining flags. Repeated flags take their last occurrence.
-	fs := flag.NewFlagSet(args.method, flag.ContinueOnError)
+	fs := flag.NewFlagSet(action.name, flag.ContinueOnError)
 	fs.SetOutput(io.Discard) // Errors are surfaced to the caller instead.
 	fs.StringVar(&args.path, "path", "", "")
 	fs.StringVar(&args.repo, "repo", "", "")
@@ -168,19 +125,19 @@ func getArguments() (arguments, error) {
 		return nil
 	})
 
-	err := fs.Parse(os.Args[2:])
+	err = fs.Parse(os.Args[2:])
 	if err != nil {
 		// `-h`/`--help` is not a failure: print usage and exit cleanly.
 		if errors.Is(err, flag.ErrHelp) {
 			usage(os.Stdout)
 			os.Exit(0)
 		}
-		return args, err
+		return action, args, err
 	}
 
 	// Reject stray positional arguments (e.g. `tai install extrajunk`).
 	if fs.NArg() > 0 {
-		return args, fmt.Errorf("Unexpected argument %q.", fs.Arg(0))
+		return action, args, fmt.Errorf("Unexpected argument %q.", fs.Arg(0))
 	}
 
 	// Silent mode can't answer prompts, so it implies -y.
@@ -188,7 +145,7 @@ func getArguments() (arguments, error) {
 		args.yes = true
 	}
 
-	return args, nil
+	return action, args, nil
 }
 
 // evaluateSymlinks returns the path name after the evaluation of any symbolic links. Trailing nonexistent directories are included in the returned path.
@@ -260,16 +217,15 @@ func validatePathOrRepo(arguments *arguments) error {
 	}
 }
 
-func validateArguments(arguments *arguments) error {
-	spec := commands[arguments.method]
-
+// validateArguments checks that the subcommand has the arguments it needs, and normalises them.
+func validateArguments(subcommand subcommand, arguments *arguments) error {
 	// Some commands accept either a path or a repo (e.g. `list`).
-	if spec.pathOrRepo {
+	if subcommand.pathOrRepo {
 		return validatePathOrRepo(arguments)
 	}
 
 	// Path.
-	if spec.needsPath {
+	if subcommand.needsPath {
 		path, err := validatePath(arguments.path)
 		if err != nil {
 			return err
@@ -278,7 +234,7 @@ func validateArguments(arguments *arguments) error {
 	}
 
 	// Repo.
-	if spec.needsRepo {
+	if subcommand.needsRepo {
 		if len(arguments.repo) == 0 {
 			arguments.repo = config.DEFAULT_REPO
 		}
@@ -289,7 +245,7 @@ func validateArguments(arguments *arguments) error {
 	}
 
 	// Name.
-	if spec.needsName {
+	if subcommand.needsName {
 		match, _ := regexp.MatchString("^[a-zA-Z0-9_]+$", arguments.name)
 		if !match {
 			return errors.New("The provided asset name is not valid. Please use only letters, numbers, and underscores.")
