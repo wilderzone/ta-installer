@@ -14,7 +14,7 @@ Alongside the game, TAI installs a small set of helper executables into the `Ins
 | `update`    | Updates the game. On Linux, this is included in the game's right-click actions.                                                       |
 | `verify`    | Verifies the game's files, and repairs any that are damaged or missing. On Linux, this is included in the game's right-click actions. |
 
-The game doesn't work properly without these utilities, so `install` stops if it can't download them, and `verify` restores any that are missing. They always come from the Wilderzone CDN, even when `--repo` points to a different repository.
+The game doesn't work properly without these utilities (they select the login server and apply TAMods), so `install` stops if it can't download them, and `verify` restores any that are missing. For safety, the utilities are always downloaded from the Wilderzone CDN, even when `--repo` points to a different repository.
 
 `uninstall`, `update`, and `verify` each run one subcommand of the local CLI, and show their progress and result in native dialogs (via [zenity](https://github.com/ncruces/zenity)) instead of terminal windows:
 - A progress dialog follows the CLI's machine-readable output. Pressing "Cancel" asks the CLI to stop at its next safe point.
