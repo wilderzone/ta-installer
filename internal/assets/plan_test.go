@@ -1,0 +1,40 @@
+package assets
+
+import (
+	"errors"
+	"slices"
+	"testing"
+)
+
+var AVAILABLE = Manifest{Version: 2, Assets: []Asset{dep("Core"), dep("Textures"), dep("Arx", "Core", "Textures"), dep("Raindance", "Core")}}
+
+func TestPlanInstallAddsToAnInstallation(t *testing.T) {
+	installed := Manifest{Version: 1, Assets: []Asset{dep("Core"), dep("Raindance", "Core")}}
+	plan, err := PlanInstall(AVAILABLE, &installed, []string{"Arx"}, nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got := names(plan.Required); !slices.Equal(got, []string{"Core", "Textures"}) {
+		t.Errorf("got requirements of %q, want the core and the textures", got)
+	}
+	if got := names(plan.Download); !slices.Equal(got, []string{"Textures", "Arx"}) {
+		t.Errorf("got downloads of %q, want everything but the core, which is already installed", got)
+	}
+	if got := names(plan.Manifest.Assets); !slices.Equal(got, []string{"Core", "Raindance", "Textures", "Arx"}) || plan.Manifest.Version != 1 {
+		t.Errorf("got a manifest of v%d %q, want v1 with everything", plan.Manifest.Version, got)
+	}
+	if got := names(DifferenceByName(plan.Manifest.Assets, ExplicitAssets(plan.Manifest.Assets))); !slices.Equal(got, []string{"Textures"}) {
+		t.Errorf("got %q as automatic, want only the textures", got)
+	}
+}
+
+func TestPlanInstallRefusesWhatCantWork(t *testing.T) {
+	if _, err := PlanInstall(AVAILABLE, nil, []string{"Nonexistent"}, nil); !errors.Is(err, ERROR_NO_MATCH) {
+		t.Errorf("got %v, want ERROR_NO_MATCH", err)
+	}
+	_, err := PlanInstall(AVAILABLE, nil, nil, []string{"Textures"})
+	excluded := &ExcludedError{}
+	if !errors.As(err, &excluded) || excluded.Asset != "Arx" || excluded.Requirement != "Textures" {
+		t.Errorf("got %v, want an ExcludedError for Arx and its textures", err)
+	}
+}

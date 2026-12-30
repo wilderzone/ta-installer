@@ -30,6 +30,33 @@ func downloadInstallationUtilities(ctx context.Context, console *Console, argume
 	return nil
 }
 
+// setUpUtilities downloads the installation utilities and registers the uninstaller, and returns
+// whether the utilities are there. The game works without them, so a failure is only reported.
+func setUpUtilities(ctx context.Context, console *Console, arguments arguments, manifest Manifest) bool {
+	err := downloadInstallationUtilities(ctx, console, arguments)
+	// Stop before reporting a cancelled download as a broken utilities package, and
+	// before registering an uninstaller for an installation that doesn't exist yet.
+	if ctx.Err() != nil {
+		return false
+	}
+	if err != nil {
+		console.Log(protocol.UTILITIES_FAILURE)
+		console.Detail("download installation utilities", err)
+		return false
+	}
+
+	// Create a shortcut in the root directory for convenience.
+	err = createUninstallShortcut(arguments.path)
+	console.Detail("create uninstall shortcut", err)
+	// Add the uninstall utility to the Registry so the game can be uninstalled through Windows.
+	err = addUninstallerToRegistry(arguments.path, manifest.Version, true)
+	console.Detail("add uninstaller to registry", err)
+	if err != nil {
+		console.Log(protocol.UTILITIES_FAILURE)
+	}
+	return true
+}
+
 func installationUtilitiesAreMissing(arguments arguments) bool {
 	for _, file := range config.INSTALLATION_UTILITIES.Files {
 		path := filepath.Join(arguments.path, config.INSTALLATION_UTILITIES_DIRECTORY, file.File)
