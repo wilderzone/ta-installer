@@ -55,3 +55,37 @@ func TestPlanUpdateKeepsToWhatIsInstalled(t *testing.T) {
 		t.Errorf("got %q as asked for, want only the map", got)
 	}
 }
+
+func TestPlanUninstallTakesWhatCantStay(t *testing.T) {
+	core, textures := dep("Core"), dep("Textures")
+	core.Automatic, textures.Automatic = true, true
+	installed := []Asset{core, textures, dep("Arx", "Core", "Textures"), dep("Raindance", "Core")}
+
+	for _, c := range []struct {
+		remove     string
+		dependents []string
+		orphans    []string
+	}{
+		// Nothing else needs the textures, but the other map still needs the core.
+		{"Arx", []string{}, []string{"Textures"}},
+		{"Textures", []string{"Arx"}, []string{}},
+	} {
+		plan, err := PlanUninstall(installed, []string{c.remove}, nil)
+		if err != nil {
+			t.Fatalf("%s: unexpected error: %v", c.remove, err)
+		}
+		if got := names(plan.Dependents); !slices.Equal(got, c.dependents) {
+			t.Errorf("%s: got dependents of %q, want %q", c.remove, got, c.dependents)
+		}
+		if got := names(plan.Orphans); !slices.Equal(got, c.orphans) {
+			t.Errorf("%s: got orphans of %q, want %q", c.remove, got, c.orphans)
+		}
+		if got := names(plan.Remaining); !slices.Equal(got, []string{"Core", "Raindance"}) || len(plan.Remove) != 2 {
+			t.Errorf("%s: got %q removed and %q remaining, want the core and the other map to remain", c.remove, names(plan.Remove), got)
+		}
+	}
+
+	if _, err := PlanUninstall(installed, []string{"Nonexistent"}, nil); !errors.Is(err, ERROR_NO_MATCH) {
+		t.Errorf("got %v, want ERROR_NO_MATCH", err)
+	}
+}

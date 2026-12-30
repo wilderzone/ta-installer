@@ -36,42 +36,25 @@ func Uninstall(ctx context.Context, console *Console, arguments arguments) error
 		}
 		// A full uninstall can still proceed, but confirm first.
 		console.Log(protocol.MANIFEST_UNREADABLE, fmt.Sprintf("The installation's manifest at %s couldn't be read.", arguments.path))
-		proceed := arguments.yes || console.Prompt(protocol.PROMPT_UNINSTALL_ANYWAY)
-		if !proceed {
+		if !arguments.yes && !console.Prompt(protocol.PROMPT_UNINSTALL_ANYWAY) {
 			return nil
 		}
 		return removeInstallation(ctx, console, arguments.path, arguments.removeSettings)
 	}
 
-	// Determine which assets to remove. `--remove` maps to include and `--keep` to
-	// exclude, so assets.FilterAssets yields the delete-set for every combination (and no
-	// filter selects every asset).
-	// Clone the result: with no filter, assets.FilterAssets returns its input, and the appends
-	// below would otherwise write through to the manifest's own assets.
-	toRemove := slices.Clone(assets.FilterAssets(installed.Assets, arguments.remove, arguments.keep))
-	if filterProvided && len(toRemove) == 0 {
+	plan, err := assets.PlanUninstall(installed.Assets, arguments.remove, arguments.keep)
+	if err != nil {
 		return userErrorf(nil, "No installed assets matched the provided filters. Nothing will be uninstalled.")
 	}
-
-	// An asset left without something it depends on wouldn't work, so anything that
-	// requires a removed asset has to be removed as well.
-	dependents := assets.DependentsOf(installed.Assets, toRemove)
-	toRemove = append(toRemove, dependents...)
-
-	// Assets that were only installed to satisfy a dependency are pruned once nothing
-	// needs them any more.
-	survivors, orphans := assets.PruneOrphans(assets.DifferenceByName(installed.Assets, toRemove))
-	toRemove = append(toRemove, orphans...)
-
-	if len(dependents) != 0 {
-		console.Log(protocol.UNINSTALL_DEPENDENTS, assets.AssetNames(dependents))
+	if len(plan.Dependents) != 0 {
+		console.Log(protocol.UNINSTALL_DEPENDENTS, assets.AssetNames(plan.Dependents))
 	}
-	if len(orphans) != 0 {
-		console.Log(protocol.UNINSTALL_ORPHANS, assets.AssetNames(orphans))
+	if len(plan.Orphans) != 0 {
+		console.Log(protocol.UNINSTALL_ORPHANS, assets.AssetNames(plan.Orphans))
 	}
 
 	// If nothing would remain installed, remove the entire installation.
-	if len(survivors) == 0 {
+	if len(plan.Remaining) == 0 {
 		if filterProvided {
 			console.Log(protocol.UNINSTALL_MATCHED_ALL)
 		}
@@ -79,8 +62,7 @@ func Uninstall(ctx context.Context, console *Console, arguments arguments) error
 		if !arguments.yes {
 			console.Log(protocol.UNINSTALL_EVERYTHING)
 		}
-		proceed := arguments.yes || console.Prompt(protocol.PROMPT_PROCEED)
-		if !proceed {
+		if !confirm(console, arguments) {
 			return userErrorf(nil, "Uninstall cancelled.")
 		}
 		return removeInstallation(ctx, console, arguments.path, arguments.removeSettings)
@@ -88,58 +70,48 @@ func Uninstall(ctx context.Context, console *Console, arguments arguments) error
 
 	// Confirm before removing assets the filters didn't name. Orphaned dependencies
 	// aren't confirmed - they were TAI's own doing, not the user's.
-	if len(dependents) != 0 {
-		proceed := arguments.yes || console.Prompt(protocol.PROMPT_PROCEED)
-		if !proceed {
-			return userErrorf(nil, "Uninstall cancelled.")
-		}
+	if len(plan.Dependents) != 0 && !confirm(console, arguments) {
+		return userErrorf(nil, "Uninstall cancelled.")
 	}
+	return removeAssets(ctx, console, arguments.path, installed, plan)
+}
 
-	// Surgically remove only the selected assets' files.
+// removeAssets removes only the planned assets' files, and updates the manifest to match.
+func removeAssets(ctx context.Context, console *Console, root string, installed Manifest, plan assets.UninstallPlan) error {
 	console.Log(protocol.UNINSTALLING)
-	survivorFiles := assetFilePaths(arguments.path, survivors)
-	counter := console.Count(len(toRemove), "Removing")
+	survivorFiles := assetFilePaths(root, plan.Remaining)
+	counter := console.Count(len(plan.Remove), "Removing")
 	defer counter.Done()
 	removed := []Asset{}
 	prune := map[string]bool{}
-	for _, asset := range toRemove {
+	for _, asset := range plan.Remove {
 		// Stop before rewriting the manifest: leaving it listing the assets that are
 		// only half-removed is what lets another `uninstall` finish the job.
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		message := asset.Name
-		err := removeAssetFiles(arguments.path, asset, survivorFiles, prune)
-		if err != nil {
-			message += ": " + console.Red("Failed") + ": " + err.Error()
-		} else {
-			message += ": " + console.Green("Removed")
+		err := removeAssetFiles(root, asset, survivorFiles, prune)
+		if err == nil {
 			removed = append(removed, asset)
 		}
-		counter.Next(message)
+		counter.Next(asset.Name + ": " + describeRemoval(console, err))
 	}
-	pruneEmptyDirectories(arguments.path, prune)
+	pruneEmptyDirectories(root, prune)
 
 	// Rewrite the manifest so it reflects the assets that remain installed, including any that
 	// couldn't be removed, so that another `uninstall` can try again. Keep the existing
 	// version - the surviving assets are unchanged.
 	remaining := assets.DifferenceByName(installed.Assets, removed)
-	err = installation.WriteManifest(arguments.path, Manifest{Assets: remaining, Version: installed.Version})
+	err := installation.WriteManifest(root, Manifest{Assets: remaining, Version: installed.Version})
 	if err != nil {
-		return userErrorf(err, "Removed the assets, but couldn't update the manifest at %s.", arguments.path)
+		return userErrorf(err, "Removed the assets, but couldn't update the manifest at %s.", root)
 	}
 
 	// The game is still installed, so keep the uninstaller's Registry entry up to date.
-	err = addUninstallerToRegistry(arguments.path, installed.Version, true)
+	err = addUninstallerToRegistry(root, installed.Version, true)
 	console.Detail("add uninstaller to registry", err)
 
-	if len(removed) == 0 {
-		console.Report(protocol.UNINSTALL_FAILURE)
-	} else if len(removed) != len(toRemove) {
-		console.Report(protocol.UNINSTALL_PARTIAL, arguments.path)
-	} else {
-		console.Log(protocol.UNINSTALL_SUCCESS)
-	}
+	reportUninstall(console, len(plan.Remove) - len(removed), len(plan.Remove), root)
 	return nil
 }
 
@@ -187,43 +159,48 @@ func removeInstallation(ctx context.Context, console *Console, root string, incl
 		if failed != 0 && slices.Contains(last, entry.Name()) {
 			break
 		}
-		message := entry.Name()
-		path := filepath.Join(root, entry.Name())
-		err = os.RemoveAll(path)
+		err := os.RemoveAll(filepath.Join(root, entry.Name()))
 		if err != nil {
-			message += ": " + console.Red("Failed") + ": " + err.Error()
 			failed += 1
 		} else {
-			message += ": " + console.Green("Removed")
 			removed += 1
 		}
-		counter.Next(message)
+		counter.Next(entry.Name() + ": " + describeRemoval(console, err))
 	}
 
 	// Whatever is left keeps the shortcuts and the Registry entry pointing at a
 	// real installation, so those stay until the removal actually completes.
-	if failed != 0 {
-		if removed == 0 {
-			console.Report(protocol.UNINSTALL_FAILURE)
-		} else {
-			console.Report(protocol.UNINSTALL_PARTIAL, root)
+	if failed == 0 {
+		// Remove the external Start Menu and Desktop shortcuts (best-effort).
+		err := removeShortcuts(root)
+		if err != nil {
+			console.Log(protocol.SHORTCUTS_REMOVE_FAILURE)
+			console.Detail("remove shortcuts", err)
 		}
-		return nil
+		if includeSettings {
+			removeSettings(console)
+		}
+		err = removeUninstallerFromRegistry()
+		console.Detail("remove uninstaller from registry", err)
 	}
 
-	// Remove the external Start Menu and Desktop shortcuts (best-effort).
-	if err := removeShortcuts(root); err != nil {
-		console.Log(protocol.SHORTCUTS_REMOVE_FAILURE)
-		console.Detail("remove shortcuts", err)
-	}
-	if includeSettings {
-		removeSettings(console)
-	}
-	err = removeUninstallerFromRegistry()
-	console.Detail("remove uninstaller from registry", err)
-
-	console.Log(protocol.UNINSTALL_SUCCESS)
+	reportUninstall(console, failed, removed + failed, root)
 	return nil
+}
+
+// describeRemoval describes how removing something went, given the error it returned.
+func describeRemoval(console *Console, err error) string {
+	if err != nil {
+		return console.Red("Failed") + ": " + err.Error()
+	}
+	return console.Green("Removed")
+}
+
+// reportUninstall sums up an uninstall, saying where any remaining files are.
+func reportUninstall(console *Console, failed int, total int, root string) {
+	partial := protocol.UNINSTALL_PARTIAL
+	partial.Message += " " + root
+	reportOutcome(console, failed, total, protocol.UNINSTALL_SUCCESS, partial, protocol.UNINSTALL_FAILURE)
 }
 
 // runningInsideUtilities reports whether the currently running executable lives directly
