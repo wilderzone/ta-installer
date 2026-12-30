@@ -38,3 +38,20 @@ func TestPlanInstallRefusesWhatCantWork(t *testing.T) {
 		t.Errorf("got %v, want an ExcludedError for Arx and its textures", err)
 	}
 }
+
+func TestPlanUpdateKeepsToWhatIsInstalled(t *testing.T) {
+	core := dep("Core")
+	core.Automatic = true
+	// The installed version of the map didn't need the textures.
+	installed := Manifest{Version: 1, Assets: []Asset{core, dep("Arx", "Core")}}
+	manifest, err := PlanUpdate(AVAILABLE, installed)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got := names(manifest.Assets); !slices.Equal(got, []string{"Core", "Textures", "Arx"}) || manifest.Version != 2 {
+		t.Errorf("got a manifest of v%d %q, want v2 with the map and what it needs", manifest.Version, got)
+	}
+	if got := names(ExplicitAssets(manifest.Assets)); !slices.Equal(got, []string{"Arx"}) {
+		t.Errorf("got %q as asked for, want only the map", got)
+	}
+}

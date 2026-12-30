@@ -50,29 +50,6 @@ func CheckRepo(ctx context.Context, console *Console, arguments arguments) error
 
 // Handle the "check-updates" command.
 func CheckUpdates(ctx context.Context, console *Console, arguments arguments) error {
-	console.Log(protocol.CHECKING_FOR_UPDATES)
-
-	localManifest, err := readManifest(console, arguments.path)
-	if errors.Is(err, fs.ErrNotExist) {
-		return userErrorf(err, "No installation found at %s. Run `install` first.", arguments.path)
-	}
-	if err != nil {
-		return userErrorf(err, "The installation's manifest at %s couldn't be read.", arguments.path)
-	}
-	remoteManifest, err := getManifest(ctx, console, arguments.repo)
-	if err != nil {
-		return userErrorf(err, "Couldn't check for updates from %s. Check your connection and that the repository URL is correct.", arguments.repo)
-	}
-
-	// Compare the version fields of the local and remote manifests.
-	if localManifest.Version >= remoteManifest.Version {
-		version := console.Green(fmt.Sprintf("v%d", localManifest.Version))
-		console.Log(protocol.INSTALL_UP_TO_DATE, "Installation is up to date: " + version)
-		return nil
-	}
-	old := console.Red(fmt.Sprintf("v%d", localManifest.Version))
-	new := console.Green(fmt.Sprintf("v%d", remoteManifest.Version))
-	console.Log(protocol.UPDATE_FOUND, fmt.Sprintf("%s → %s\n", old, new))
-
-	return nil
+	_, _, err := findUpdate(ctx, console, arguments)
+	return err
 }

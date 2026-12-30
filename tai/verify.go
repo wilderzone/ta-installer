@@ -43,8 +43,7 @@ func Verify(ctx context.Context, console *Console, arguments arguments) error {
 			return stoppedShort()
 		}
 
-		proceed := arguments.yes || console.Prompt(protocol.PROMPT_PROCEED)
-		if !proceed {
+		if !confirm(console, arguments) {
 			return userErrorf(nil, "The damaged assets weren't repaired. Run `verify` again to repair them.")
 		}
 		console.Log(protocol.REDOWNLOADING)

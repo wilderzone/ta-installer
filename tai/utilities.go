@@ -7,14 +7,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	"wilderzone.org/tai/internal/assets"
 	"wilderzone.org/tai/internal/config"
 	"wilderzone.org/tai/internal/protocol"
 )
 
 func downloadInstallationUtilities(ctx context.Context, console *Console, arguments arguments) error {
 	// Check if the installation utilities already exist.
-	if !installationUtilitiesAreMissing(arguments) {
+	if !packageIsMissing(arguments.path, config.INSTALLATION_UTILITIES) {
 		return nil
 	}
 
@@ -57,49 +56,19 @@ func setUpUtilities(ctx context.Context, console *Console, arguments arguments, 
 	return true
 }
 
-func installationUtilitiesAreMissing(arguments arguments) bool {
-	for _, file := range config.INSTALLATION_UTILITIES.Files {
-		path := filepath.Join(arguments.path, config.INSTALLATION_UTILITIES_DIRECTORY, file.File)
-		exists := fileExists(path)
-		if !exists {
-			return true
-		}
-	}
-
-	return false
-}
-
 // verifyUtilities checks the installed utilities (tai-cli.exe and friends) against the checksums
 // published on the official CDN, and repairs them if the user agrees. It only returns an error if
 // they're left damaged: the game files have already been verified by the time it runs, so a
 // missing network is reported and swallowed rather than failing verify.
 func verifyUtilities(ctx context.Context, console *Console, arguments arguments, manifest Manifest) error {
-	// The checksums live on the CDN, not in this binary, so this needs the network. If it's
-	// unavailable, the game files have still been verified - don't fail over it.
-	util, err := getPublishedAsset(ctx, config.DEFAULT_REPO, config.UTILITIES_CHECKSUMS_SOURCE, config.INSTALLATION_UTILITIES)
-	if err != nil {
-		// A cancelled run reports the interruption itself; this wasn't skipped.
-		if ctx.Err() == nil {
-			console.Log(protocol.UTILITIES_CHECK_SKIPPED, err.Error())
-		}
-		return nil
-	}
-
-	damaged := assets.VerifyAsset(ctx, arguments.path, util)
-	if ctx.Err() != nil {
-		return nil
-	}
+	damaged := checkPackage(ctx, console, arguments.path, config.INSTALLATION_UTILITIES, config.UTILITIES_CHECKSUMS_SOURCE, protocol.UTILITIES_CHECK_SKIPPED, protocol.UTILITIES_VERIFIED, protocol.UTILITIES_DAMAGED)
 	if len(damaged) == 0 {
-		console.Log(protocol.UTILITIES_VERIFIED)
 		return nil
 	}
-	console.Log(protocol.UTILITIES_DAMAGED, assets.Describe(damaged))
-
-	proceed := arguments.yes || console.Prompt(protocol.PROMPT_PROCEED)
-	if !proceed {
+	if !confirm(console, arguments) {
 		return userErrorf(nil, "The installation utilities weren't repaired. Run `verify` again to repair them.")
 	}
-	err = repairUtilities(ctx, console, arguments.path, damaged, manifest)
+	err := repairUtilities(ctx, console, arguments.path, damaged, manifest)
 	if err != nil {
 		return userErrorf(err, "The installation utilities couldn't be repaired. Run `verify` again to retry.")
 	}

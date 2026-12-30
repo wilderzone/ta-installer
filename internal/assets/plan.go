@@ -70,3 +70,19 @@ func PlanInstall(available Manifest, installed *Manifest, include []string, excl
 		},
 	}, nil
 }
+
+// PlanUpdate determines what the installation's manifest will be once it's updated to the available version.
+func PlanUpdate(available Manifest, installed Manifest) (Manifest, error) {
+	// Restrict the update to the assets that are actually installed, so a subset
+	// install is not re-expanded to the full catalogue. Resolving from there picks up
+	// any dependency the new version has added, which would otherwise leave the
+	// installation broken.
+	closure, err := ResolveDependencies(available.Assets, IntersectByName(available.Assets, installed.Assets))
+	if err != nil {
+		return Manifest{}, err
+	}
+	return Manifest{
+		Assets:  ApplyAutomatic(closure, ExplicitAssets(installed.Assets), installed.Assets),
+		Version: available.Version,
+	}, nil
+}
