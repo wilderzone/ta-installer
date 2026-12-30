@@ -105,12 +105,14 @@ const useStore = defineStore('application', () => {
 		if (progressMeasured.value) {
 			return;
 		}
-		progressIndeterminate.value = false;
+		let indeterminate = true;
 		const result = /\[(\d+)\/(\d+)\]/g.exec(data);
 		if (result && result[1] && result[2]) {
+			indeterminate = false;
 			progressMax.value = Number(result[2]);
 			progressValue.value = Number(result[1]);
 		}
+		progressIndeterminate.value = indeterminate;
 	}
 
 	/**
