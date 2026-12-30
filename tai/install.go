@@ -179,9 +179,9 @@ func Install(ctx context.Context, console *Console, arguments arguments) error {
 	}
 
 	if len(failed) == len(subset) {
-		console.Log(protocol.INSTALL_FAILURE)
+		console.Report(protocol.INSTALL_FAILURE)
 	} else if len(failed) != 0 {
-		console.Log(protocol.INSTALL_PARTIAL)
+		console.Report(protocol.INSTALL_PARTIAL)
 	} else {
 		console.Log(protocol.INSTALL_SUCCESS)
 	}

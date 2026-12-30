@@ -89,9 +89,7 @@ func checkFreeSpace(console *Console, root string, toDownload []Asset, activity 
 	line.Bytes = free
 	line.Size = needed
 	message := fmt.Sprintf("%s is free at %s, and %s may be required during %s.", format.Size(free), root, format.Size(needed), activity)
-	console.Log(line, message)
-	// Sent again as an event, so an interface can ask about it.
-	console.Event(line, protocol.INSUFFICIENT_SPACE.Message + " " + message)
+	console.Report(line, message)
 	return true
 }
 

@@ -134,9 +134,9 @@ func Uninstall(ctx context.Context, console *Console, arguments arguments) error
 	console.Detail("add uninstaller to registry", err)
 
 	if len(removed) == 0 {
-		console.Log(protocol.UNINSTALL_FAILURE)
+		console.Report(protocol.UNINSTALL_FAILURE)
 	} else if len(removed) != len(toRemove) {
-		console.Log(protocol.UNINSTALL_PARTIAL, arguments.path)
+		console.Report(protocol.UNINSTALL_PARTIAL, arguments.path)
 	} else {
 		console.Log(protocol.UNINSTALL_SUCCESS)
 	}
@@ -204,9 +204,9 @@ func removeInstallation(ctx context.Context, console *Console, root string, incl
 	// real installation, so those stay until the removal actually completes.
 	if failed != 0 {
 		if removed == 0 {
-			console.Log(protocol.UNINSTALL_FAILURE)
+			console.Report(protocol.UNINSTALL_FAILURE)
 		} else {
-			console.Log(protocol.UNINSTALL_PARTIAL, root)
+			console.Report(protocol.UNINSTALL_PARTIAL, root)
 		}
 		return nil
 	}

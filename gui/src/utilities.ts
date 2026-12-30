@@ -53,6 +53,11 @@ export function formatDuration(seconds: number): string {
 	return `${tenths < 10 ? tenths : Math.round(hours)} hours`;
 }
 
+/** Remove the CLI's colour codes, for text that's shown somewhere other than the log. */
+export function stripColours(text: string): string {
+	return text.replace(/\x1b\[\d+m/g, '');
+}
+
 /** Check if the final segment of the given path is "Tribes Ascend". */
 export function pathIsBranded(path: string): boolean {
 	return /[\\\/]Tribes Ascend[\\\/]?$/i.test(path);

@@ -221,22 +221,30 @@ const useStore = defineStore('application', () => {
 	}
 
 	function onComplete(_data: string): void {
+		const problem = TAI.problem.value;
 		// The bar holds an indeterminate state while work it can't measure finishes off.
-		// The run is over now, so settle it at full rather than leaving it animating away
-		// at nothing. A cancelled run clears the bar for itself.
-		if (progressIndeterminate.value && !cancelling.value) {
-			progressIndeterminate.value = false;
-			progressMax.value = progressMax.value || 1;
-			progressValue.value = progressMax.value;
+		// The run is over now, so settle it rather than leaving it animating away at
+		// nothing: at full if all of the work was done, or at empty if it wasn't. A
+		// cancelled run clears the bar for itself.
+		if (!cancelling.value) {
+			if (problem) {
+				updateProgressBar(0);
+			} else {
+				progressIndeterminate.value = false;
+				progressMax.value = progressMax.value || 1;
+				progressValue.value = progressMax.value;
+			}
 		}
 		// An action that stopped short is about to be asked about instead.
 		if (!cancelling.value && !stoppedShort()) {
 			const verb = verbs[action.value];
 			let message = `${verb} complete.`;
-			if (action.value === 'install') {
+			if (problem) {
+				message = problem.message || `${verb} failed.`;
+			} else if (action.value === 'install') {
 				message += '\nYou can now close the installer.';
 			}
-			void messageDialog(message, { title: 'Tribes: Ascend Installer', kind: 'info' });
+			void messageDialog(message, { title: 'Tribes: Ascend Installer', kind: problem?.kind ?? 'info' });
 		}
 		refreshDirectory();
 		loading.remove();

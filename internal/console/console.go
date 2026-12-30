@@ -209,6 +209,13 @@ func (c *Console) Event(message protocol.Line, value ...any) {
 	c.logProgress(message)
 }
 
+// Report writes a line as Log does, and then again as an Event, for an interface that needs to
+// know what the line says as well as show it.
+func (c *Console) Report(message protocol.Line, additional ...any) {
+	c.Log(message, additional...)
+	c.Event(message, message.Message + " " + fmt.Sprint(additional...))
+}
+
 // logProgress writes a line describing a download in flight. Unlike the ordinary log
 // lines, this one is always JSON, in every mode: it is emitted several times a second for
 // an interface to read, and a person watching a terminal is shown the spinner instead.

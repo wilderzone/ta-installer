@@ -83,10 +83,11 @@ func TestInstallReportsEventsAmongReadableOutput(t *testing.T) {
 	s := newSandbox(t)
 	huge := CORE
 	huge.UnpackedSize = 1 << 60
-	s.repo.publish(1, huge)
+	s.repo.publish(1, huge, RAINDANCE)
+	s.repo.withdraw(RAINDANCE)
 
 	s.run(s.command("install", "-y", "-p", "-c", "--path=" + s.root, "--repo=" + s.repo.URL)).
-		expect(0, "INSUFFICIENT_SPACE", "DOWNLOAD_STARTED", "DOWNLOAD_COMPLETE")
+		expect(0, "INSUFFICIENT_SPACE", "DOWNLOAD_STARTED", "DOWNLOAD_COMPLETE", "INSTALL_PARTIAL")
 }
 
 func TestUpdate(t *testing.T) {

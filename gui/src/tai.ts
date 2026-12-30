@@ -1,6 +1,7 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { ref } from 'vue';
 import { Asset, BundleSize, Manifest } from './manifest';
+import { stripColours } from './utilities';
 
 export type Action = 'check' | 'check-repo' | 'install' | 'verify' | 'update' | 'uninstall';
 
@@ -29,6 +30,14 @@ export interface DownloadProgress {
 	size: number;
 	/** The transfer rate, in bytes per second. */
 	rate: number;
+}
+
+/** What kept a run from doing all of its work. */
+export interface Problem {
+	/** An `error` if the run failed, or a `warning` if it did some of its work. */
+	kind: 'error' | 'warning';
+	/** The CLI's explanation, or `''` if it didn't give one. */
+	message: string;
 }
 
 export interface LogLineData {
@@ -127,6 +136,8 @@ export class TAI {
 	public static download = ref<DownloadProgress | undefined>();
 	public static driversHint = ref<string | undefined>();
 	public static log = ref<Array<LogLineData>>([]);
+	/** What kept the last run from doing all of its work, or `undefined` if nothing did. */
+	public static problem = ref<Problem | undefined>();
 	/** The CLI's warning that the drive may not have room for the downloads, if it gave one during this run. */
 	public static shortOfSpace = ref<string | undefined>();
 	public static status = ref();
@@ -277,6 +288,17 @@ export class TAI {
 				case 'INSUFFICIENT_SPACE':
 					TAI.shortOfSpace.value = String(message.message ?? '');
 					return true;
+				// The CLI still exits cleanly after these, so its exit code doesn't give them away.
+				case 'INSTALL_FAILURE':
+				case 'UNINSTALL_FAILURE':
+				case 'UPDATE_FAILURE':
+					TAI.problem.value = { kind: 'error', message: String(message.message ?? '') };
+					return true;
+				case 'INSTALL_PARTIAL':
+				case 'UNINSTALL_PARTIAL':
+				case 'UPDATE_PARTIAL':
+					TAI.problem.value = { kind: 'warning', message: String(message.message ?? '') };
+					return true;
 			}
 		} catch {}
 		return false;
@@ -305,10 +327,13 @@ export class TAI {
 
 		TAI.download.value = undefined;
 		TAI.driversHint.value = undefined;
+		TAI.problem.value = undefined;
 		TAI.shortOfSpace.value = undefined;
+		const errors: Array<string> = [];
 		await spawn(args, (event) => {
 			if (event.type === 'stderr') {
 				TAI.log.value.unshift({ type: 'error', message: event.data });
+				errors.push(stripColours(event.data));
 				for (const callback of TAI.callbacks.error) {
 					callback(event.data);
 				}
@@ -322,6 +347,9 @@ export class TAI {
 				}
 			} else if (event.type === 'exit') {
 				TAI.download.value = undefined;
+				if (event.data !== 0) {
+					TAI.problem.value = { kind: 'error', message: errors.join('\n') };
+				}
 				for (const callback of TAI.callbacks.complete) {
 					callback('');
 				}

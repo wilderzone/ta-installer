@@ -97,9 +97,9 @@ func Update(ctx context.Context, console *Console, arguments arguments) error {
 	console.Detail("add uninstaller to registry", err)
 
 	if len(failed) == len(patch) {
-		console.Log(protocol.UPDATE_FAILURE)
+		console.Report(protocol.UPDATE_FAILURE)
 	} else if len(failed) != 0 {
-		console.Log(protocol.UPDATE_PARTIAL)
+		console.Report(protocol.UPDATE_PARTIAL)
 	} else {
 		console.Log(protocol.UPDATE_SUCCESS)
 	}
