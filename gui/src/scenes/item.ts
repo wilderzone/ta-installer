@@ -1,5 +1,4 @@
 import { Vector3 } from '@babylonjs/core';
-import { cdn } from '../config';
 import itemData from './items.json';
 
 export enum ItemType {
@@ -76,7 +75,7 @@ export class Model {
 	}
 
 	public get directory(): URL {
-		return cdn(`ta/game/installer/models/${this.internalName}/`);
+		return new URL(`/models/${this.internalName}/`, window.location.origin);
 	}
 
 	public get file(): string {
@@ -84,7 +83,7 @@ export class Model {
 	}
 
 	public get model(): URL {
-		return cdn(`ta/game/installer/models/${this.internalName}/${this.file}`);
+		return new URL(`/models/${this.internalName}/${this.file}`, window.location.origin);
 	}
 
 	public static fromJSON(data: any): Model {
