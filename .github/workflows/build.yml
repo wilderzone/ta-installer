@@ -19,6 +19,9 @@ jobs:
   cli:
     name: CLI (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: cli
     strategy:
       fail-fast: false
       matrix:
@@ -28,7 +31,8 @@ jobs:
 
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
           cache: true
 
       - name: Vet
@@ -57,7 +61,8 @@ jobs:
 
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
           cache: true
 
       # build.sh converts the shortcuts' icons to .ico files for Windows.
@@ -65,7 +70,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y icoutils
 
       - name: Build
-        run: cd utilities && bash ./build.sh
+        run: cd cli/utilities && bash ./build.sh
 
       # Release tags need these too, for the publish job to download.
       - uses: actions/upload-artifact@v7
@@ -73,11 +78,11 @@ jobs:
         with:
           name: tai-utilities
           path: |
-            utilities/dist/Installer-linux-amd64.json
-            utilities/dist/Installer-linux-amd64.zip
-            utilities/dist/Installer-windows-amd64.json
-            utilities/dist/Installer-windows-amd64.zip
-            utilities/dist/Linux/tai-cli
+            cli/utilities/dist/Installer-linux-amd64.json
+            cli/utilities/dist/Installer-linux-amd64.zip
+            cli/utilities/dist/Installer-windows-amd64.json
+            cli/utilities/dist/Installer-windows-amd64.zip
+            cli/utilities/dist/Linux/tai-cli
           # A build that produced no package is a failed build, not a warning: the
           # packages are the only reason this job runs.
           if-no-files-found: error
@@ -98,7 +103,8 @@ jobs:
 
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
           cache: true
 
       - uses: actions/setup-node@v7

@@ -1,4 +1,4 @@
 *.exe
 /gui/src-tauri/binaries
-/tai/tai
-/utilities/dist
+/cli/tai/tai
+/cli/utilities/dist
