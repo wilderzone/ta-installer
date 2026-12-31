@@ -12,7 +12,7 @@ import (
 )
 
 const PRODUCT_NAME = "Tribes: Ascend"
-const VERSION = "0.3.0"
+const VERSION = "0.4.0"
 
 // The official CDN. This is a variable so that tests can overwrite it.
 var DEFAULT_REPO = "https://cdn.wilderzone.org/ta/game"
