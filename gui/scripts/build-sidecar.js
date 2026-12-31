@@ -36,8 +36,8 @@ const output = join(root, 'src-tauri', 'binaries', name);
 
 mkdirSync(dirname(output), { recursive: true });
 console.log(`Building ${name}`);
-execFileSync('go', ['build', '-o', output, '../tai'], {
-	cwd: root,
+execFileSync('go', ['build', '-o', output, './tai'], {
+	cwd: join(root, '..', 'cli'),
 	env: { ...process.env, GOOS: goos, GOARCH: goarch },
 	stdio: 'inherit'
 });

@@ -12,15 +12,15 @@ See the [build workflow](https://github.com/wilderzone/ta-installer/blob/main/.g
 ## CLI
 
 The CLI is built in two parts:
-- The core program under [`/tai`](https://github.com/wilderzone/ta-installer/tree/main/tai).
-- The installation utilities under [`/utilities`](https://github.com/wilderzone/ta-installer/tree/main/utilities).
+- The core program under [`/cli/tai`](https://github.com/wilderzone/ta-installer/tree/main/cli/tai).
+- The installation utilities under [`/cli/utilities`](https://github.com/wilderzone/ta-installer/tree/main/cli/utilities).
 
-The both parts should be built on Linux, using the following [script](https://github.com/wilderzone/ta-installer/blob/main/utilities/build.sh):
+The both parts should be built on Linux, using the following [script](https://github.com/wilderzone/ta-installer/blob/main/cli/utilities/build.sh):
 ```sh
-cd ./utilities && bash ./build.sh
+cd ./cli/utilities && bash ./build.sh
 ```
 
-This will produce bundles & artifacts for Windows and Linux, into `/utilities/dist`.
+This will produce bundles & artifacts for Windows and Linux, into `/cli/utilities/dist`.
 
 
 ## GUI
