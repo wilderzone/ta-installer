@@ -258,3 +258,14 @@ jobs:
               --header "Authorization: Bearer $TOKEN" \
               --header "Content-Type: application/json" \
               --data @-
+
+  # Runs once a new version has been published, and redeploys the documentation website.
+  redeploy:
+    name: Redeploy Wilderzone.org
+    needs: [publish]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Cloudflare build
+        run: curl --fail --silent --show-error -X POST "$DEPLOY_HOOK"
+        env:
+          DEPLOY_HOOK: ${{ secrets.WILDERZONE_ORG_DEPLOY_HOOK }}
