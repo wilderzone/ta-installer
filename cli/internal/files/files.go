@@ -6,9 +6,12 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // cancellable wraps a reader so that a long read stops promptly once ctx is
@@ -66,6 +69,80 @@ func Copy(source string, destination string, mode os.FileMode) error {
 		err = closeErr
 	}
 	return err
+}
+
+// RemoveOldFiles removes all ".tai-old" files from the provided directory.
+func RemoveOldFiles(directory string, ignoreErrors bool) error {
+	return filepath.WalkDir(directory, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			if ignoreErrors {
+				return nil
+			}
+			return err
+		}
+
+		name := entry.Name()
+		if entry.IsDir() || !strings.HasSuffix(name, ".tai-old") {
+			return nil
+		}
+
+		err = os.Remove(path)
+		if err != nil {
+			if ignoreErrors {
+				return nil
+			}
+			return err
+		}
+
+		return nil
+	})
+}
+
+// RenameAndReplace replaces the file at destination with the file at source, using the
+// rename-and-replace method. On Windows, this allows running executables to be replaced.
+func RenameAndReplace(source string, destination string, mode os.FileMode) error {
+	err := os.MkdirAll(filepath.Dir(destination), os.FileMode(0755))
+	if err != nil {
+		return err
+	}
+
+	// Copy the new file to the destination directory.
+	temp := destination + ".tai-new"
+	err = Copy(source, temp, mode)
+	if err != nil {
+		_ = os.Remove(temp)
+		return err
+	}
+
+	// Attempt a direct replacement (to shortcut the extra steps below).
+	err = os.Rename(temp, destination)
+	if err == nil {
+		return nil
+	}
+
+	// Rename the original file.
+	old := destination + ".tai-old"
+	err = os.Rename(destination, old)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		_ = os.Remove(temp)
+		return err
+	}
+
+	// Move the new file into place.
+	// If this operation fails, move the original file back into place.
+	err = os.Rename(temp, destination)
+	if err != nil {
+		_ = os.Rename(old, destination)
+		_ = os.Remove(temp)
+		return err
+	}
+
+	// Attempt to remove the original file and/or the temp file.
+	// This isn't critical, so ignore any errors.
+	_ = os.Remove(old)
+	_ = os.Remove(temp)
+
+	return nil
 }
 
 // Replace does the same as Copy, but in a single step: the copy is written beside the

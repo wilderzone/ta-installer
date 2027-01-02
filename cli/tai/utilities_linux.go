@@ -2,28 +2,10 @@ package main
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 
 	"wilderzone.org/tai/internal/config"
-	"wilderzone.org/tai/internal/files"
 )
-
-// replaceInPlace overwrites the file at targetPath with the one at stagedPath.
-//
-// Overwriting it directly would fail with ETXTBSY on a running executable, which the CLI
-// repairing itself always is. Replacing it in a single step doesn't, so on Linux nothing is
-// ever left locked, and the deferred-replace path below is unreachable.
-func replaceInPlace(stagedPath string, targetPath string) error {
-	return files.Replace(stagedPath, targetPath, os.FileMode(0755))
-}
-
-// scheduleUtilitiesReplace exists only to satisfy the shared repair path. Nothing on Linux
-// can be locked open (see replaceInPlace), so this is never reached; it cleans up the
-// staging directory rather than silently leaving it behind if it somehow is.
-func scheduleUtilitiesReplace(staging string, installer string, files []string) {
-	_ = os.RemoveAll(staging)
-}
 
 // createUninstallShortcut writes the desktop entry that uninstalls the game. Windows lists
 // an installation in Add/Remove Programs; on Linux the applications menu is the equivalent

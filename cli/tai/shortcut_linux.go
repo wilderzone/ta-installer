@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/files"
 	"wilderzone.org/tai/internal/installation"
 	"wilderzone.org/tai/internal/protocol"
 )
@@ -263,7 +264,7 @@ func installIcon(root string, data string, file string, name string) string {
 	if err := os.MkdirAll(filepath.Dir(target), os.FileMode(0755)); err != nil {
 		return ""
 	}
-	if err := replaceInPlace(source, target); err != nil {
+	if err := files.Replace(source, target, os.FileMode(0755)); err != nil {
 		return ""
 	}
 	return name

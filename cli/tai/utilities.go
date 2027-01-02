@@ -2,12 +2,14 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"wilderzone.org/tai/internal/config"
+	"wilderzone.org/tai/internal/files"
 	"wilderzone.org/tai/internal/protocol"
 )
 
@@ -53,6 +55,10 @@ func setUpUtilities(ctx context.Context, console *Console, arguments arguments, 
 // left damaged or missing. Without a network they can't be checked, but as long as they're all
 // there, that's reported and swallowed rather than failing verify.
 func verifyUtilities(ctx context.Context, console *Console, arguments arguments, manifest Manifest) error {
+	// Clean up any old installation utility files.
+	directory := filepath.Join(arguments.path, config.INSTALLATION_UTILITIES.Destination)
+	_ = files.RemoveOldFiles(directory, true)
+
 	damaged := checkPackage(ctx, console, arguments.path, config.INSTALLATION_UTILITIES, config.UTILITIES_CHECKSUMS_SOURCE, protocol.UTILITIES_CHECK_SKIPPED, protocol.UTILITIES_VERIFIED, protocol.UTILITIES_DAMAGED)
 	if len(damaged) != 0 {
 		if !confirm(console, arguments) {
@@ -71,11 +77,7 @@ func verifyUtilities(ctx context.Context, console *Console, arguments arguments,
 	return nil
 }
 
-// repairUtilities re-downloads the utilities package and replaces the damaged files. A
-// running executable (tai-cli.exe, or verify.exe if it launched this run) can't be
-// overwritten in place, so those are handed to a batch script that replaces them once this
-// process exits. When TAI runs from elsewhere (such as the GUI's temp copy) nothing under
-// the Installer directory is locked and every file is replaced directly.
+// repairUtilities re-downloads the utilities package and replaces the damaged files.
 func repairUtilities(ctx context.Context, console *Console, root string, damaged []FileResult, manifest Manifest) error {
 	// Download a fresh package into a staging directory. Nothing there is locked, so it
 	// always unpacks cleanly to staging/Installer.
@@ -83,9 +85,9 @@ func repairUtilities(ctx context.Context, console *Console, root string, damaged
 	if err != nil {
 		return fmt.Errorf("create staging directory: %w", err)
 	}
+	defer os.RemoveAll(staging)
 	err = download(ctx, config.DEFAULT_REPO, staging, config.INSTALLATION_UTILITIES, nil)
 	if err != nil {
-		_ = os.RemoveAll(staging)
 		return err
 	}
 
@@ -93,12 +95,17 @@ func repairUtilities(ctx context.Context, console *Console, root string, damaged
 	installer := filepath.Join(root, config.INSTALLATION_UTILITIES_DIRECTORY)
 	// The directory may be gone entirely if every utility was missing.
 	_ = os.MkdirAll(installer, os.FileMode(0777))
+
 	repaired := []string{}
 	locked := []string{}
+	failures := []error{}
 	for _, result := range damaged {
 		name := result.File.File
-		if replaceInPlace(filepath.Join(source, name), filepath.Join(installer, name)) != nil {
+
+		err = files.RenameAndReplace(filepath.Join(source, name), filepath.Join(installer, name), os.FileMode(0755))
+		if err != nil {
 			locked = append(locked, name)
+			failures = append(failures, err)
 		} else {
 			repaired = append(repaired, name)
 		}
@@ -111,10 +118,9 @@ func repairUtilities(ctx context.Context, console *Console, root string, damaged
 	}
 
 	if len(locked) != 0 {
-		scheduleUtilitiesReplace(staging, installer, locked)
-		console.Log(protocol.UTILITIES_REPAIR_DEFERRED, strings.Join(locked, ", "))
-	} else {
-		_ = os.RemoveAll(staging)
+		console.Log(protocol.UTILITIES_REPAIR_FAILED, strings.Join(locked, ", "))
+		return fmt.Errorf("replace %s: %w", strings.Join(locked, ", "), errors.Join(failures...))
 	}
+
 	return nil
 }
