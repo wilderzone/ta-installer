@@ -87,7 +87,6 @@ func repairUtilities(ctx context.Context, console *Console, root string, damaged
 	defer os.RemoveAll(staging)
 	err = download(ctx, config.DEFAULT_REPO, staging, config.INSTALLATION_UTILITIES, nil)
 	if err != nil {
-		_ = os.RemoveAll(staging)
 		return err
 	}
 
