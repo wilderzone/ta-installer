@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -97,12 +98,14 @@ func repairUtilities(ctx context.Context, console *Console, root string, damaged
 
 	repaired := []string{}
 	locked := []string{}
+	failures := []error{}
 	for _, result := range damaged {
 		name := result.File.File
 
 		err = files.RenameAndReplace(filepath.Join(source, name), filepath.Join(installer, name), os.FileMode(0755))
 		if err != nil {
 			locked = append(locked, name)
+			failures = append(failures, err)
 		} else {
 			repaired = append(repaired, name)
 		}
@@ -116,6 +119,7 @@ func repairUtilities(ctx context.Context, console *Console, root string, damaged
 
 	if len(locked) != 0 {
 		console.Log(protocol.UTILITIES_REPAIR_FAILED, strings.Join(locked, ", "))
+		return fmt.Errorf("replace %s: %w", strings.Join(locked, ", "), errors.Join(failures...))
 	}
 
 	return nil
