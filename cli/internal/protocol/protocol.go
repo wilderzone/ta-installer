@@ -95,7 +95,7 @@ var (
 	UTILITIES_CHECK_SKIPPED   = Line{Type: "UTILITIES_CHECK_SKIPPED", Message: "Couldn't check the installation utilities:"}
 	UTILITIES_DAMAGED         = Line{Type: "UTILITIES_DAMAGED", Message: "Installation utilities are damaged:"}
 	UTILITIES_FAILURE         = Line{Type: "UTILITIES_FAILURE", Message: "Couldn't register the uninstaller. " + config.UTILITIES_FAILURE_HINT}
-	UTILITIES_REPAIR_DEFERRED = Line{Type: "UTILITIES_REPAIR_DEFERRED", Message: "The following utilities are in use and will be replaced after this window is closed:"}
+	UTILITIES_REPAIR_FAILED   = Line{Type: "UTILITIES_REPAIR_FAILED", Message: fmt.Sprintf("The following utilities were unable to be repaired. Close any other windows related to %s and then run \"verify\" again:", config.PRODUCT_NAME)}
 	UTILITIES_REPAIRED        = Line{Type: "UTILITIES_REPAIRED", Message: "Repaired installation utilities:"}
 	UTILITIES_SUCCESS         = Line{Type: "UTILITIES_SUCCESS", Message: "Downloaded installation utilities."}
 	UTILITIES_VERIFIED        = Line{Type: "UTILITIES_VERIFIED", Message: "Installation utilities verified."}

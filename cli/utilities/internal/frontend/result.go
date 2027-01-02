@@ -45,7 +45,7 @@ var WARNINGS = map[string]bool{
 	protocol.SHORTCUTS_FAILURE.Type:         true,
 	protocol.SHORTCUTS_REMOVE_FAILURE.Type:  true,
 	protocol.UTILITIES_CHECK_SKIPPED.Type:   true,
-	protocol.UTILITIES_REPAIR_DEFERRED.Type: true,
+	protocol.UTILITIES_REPAIR_FAILED.Type:   true,
 }
 
 // outcome gathers what the result dialog needs to know from the CLI's lines.
