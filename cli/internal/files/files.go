@@ -114,6 +114,12 @@ func RenameAndReplace(source string, destination string, mode os.FileMode) error
 		return err
 	}
 
+	// Attempt a direct replacement (to shortcut the extra steps below).
+	err = os.Rename(temp, destination)
+	if err == nil {
+		return nil
+	}
+
 	// Rename the original file.
 	old := destination + ".tai-old"
 	err = os.Rename(destination, old)
